@@ -18,3 +18,34 @@ export const regenerateMyCenterCode = async (centerId) =>
   (await api.post("/Settings/center/regenerate-code", null, centerParams(centerId))).data;
 
 export const getSystemStatus = async () => (await api.get("/Settings/system")).data;
+
+// نسخة احتياطية فورية: ملف .sql.gz يُنشئه الخادم ويُرسله في الاستجابة.
+// المهلة أطول بكثير من الافتراضية (15 ثانية) لأن pg_dump قد يطول على قاعدة كبيرة.
+export const downloadBackup = async () => {
+  try {
+    const response = await api.get("/Backup/download", {
+      responseType: "blob",
+      timeout: 600000,
+    });
+    const disposition = response.headers?.["content-disposition"] ?? "";
+    const match = /filename\*?=(?:UTF-8'')?"?([^;"]+)"?/i.exec(disposition);
+    const name = match
+      ? decodeURIComponent(match[1].trim())
+      : `halaqa_db_${new Date().toISOString().slice(0, 10)}.sql.gz`;
+    return { blob: response.data, name };
+  } catch (error) {
+    // مع responseType: blob تأتي رسالة الخطأ Blob لا نصاً، فنقرأها ليظهر السبب الحقيقي.
+    const data = error?.response?.data;
+    if (data instanceof Blob) {
+      const text = await data.text().catch(() => "");
+      if (text) {
+        try {
+          error.response.data = JSON.parse(text);
+        } catch {
+          error.response.data = text;
+        }
+      }
+    }
+    throw error;
+  }
+};

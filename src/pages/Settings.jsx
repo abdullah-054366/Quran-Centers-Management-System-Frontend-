@@ -5,6 +5,7 @@ import {
   Check,
   Copy,
   Database,
+  Download,
   KeyRound,
   LogOut,
   Moon,
@@ -21,6 +22,7 @@ import {
   changePassword,
   getCenterSettings,
   getProfile,
+  downloadBackup,
   getSystemStatus,
   logoutEverywhere,
   regenerateMyCenterCode,
@@ -589,6 +591,66 @@ function CommandBox({ children }) {
   );
 }
 
+function BackupCard() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+
+  const run = async () => {
+    setBusy(true);
+    setError("");
+    setDone("");
+    try {
+      const { blob, name } = await downloadBackup();
+      // التنزيل عبر رابط مؤقّت: لا يفتح تبويباً ولا يحتاج صلاحية إضافية.
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setDone(`تم تنزيل ${name} بحجم ${formatBytes(blob.size)}.`);
+    } catch (e) {
+      setError(getErrorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card
+      title="النسخ الاحتياطي"
+      hint="ينشئ الخادم نسخة مضغوطة من قاعدة البيانات الآن ويُنزّلها إلى جهازك. لا يُحفظ شيء على الخادم."
+    >
+      <div className="space-y-3">
+        <button
+          type="button"
+          onClick={run}
+          disabled={busy}
+          className={`${primaryBtn} inline-flex items-center gap-2`}
+        >
+          <Download size={16} />
+          {busy ? "جارٍ إنشاء النسخة..." : "تنزيل نسخة احتياطية"}
+        </button>
+        {busy && (
+          <p className="text-xs text-slate-500">قد يستغرق الأمر دقيقة أو أكثر. لا تغلق الصفحة.</p>
+        )}
+        <Notice ok>{done}</Notice>
+        <Notice>{error}</Notice>
+        <p className="text-xs leading-6 text-slate-500">
+          احفظ الملف <b>خارج الخادم</b> — نسخة على نفس الجهاز لا تنفع إذا تعطّل الجهاز. ويأخذ الخادم نسخة
+          تلقائية كل ليلة في <b>backups/</b> (يُفعّلها <b>setup-backup-cron.sh</b> مرة واحدة).
+        </p>
+        <p className="text-xs leading-6 text-slate-500">للاسترجاع من نسخة مضغوطة، من مجلد الـ API على الخادم:</p>
+        <CommandBox>gunzip -c backups/ملف.sql.gz | docker exec -i halaqa-postgres psql -U halaqa_admin -d halaqa_db</CommandBox>
+        <p className="text-xs text-slate-500">جرّب الاسترجاع مرة على قاعدة تجريبية قبل الاعتماد عليه.</p>
+      </div>
+    </Card>
+  );
+}
+
 function SystemTab() {
   const [status, setStatus] = useState(null);
   const [error, setError] = useState("");
@@ -658,20 +720,7 @@ function SystemTab() {
         </button>
       </Card>
 
-      <Card
-        title="النسخ الاحتياطي"
-        hint="النسخ يتم من جهاز الخادم نفسه، لا من المتصفح. شغّل أحد الأمرين من مجلد الـ API ثم احفظ الملف خارج الجهاز."
-      >
-        <div className="space-y-3">
-          <CommandBox>./backup-db.sh</CommandBox>
-          <CommandBox>.\backup-db.ps1</CommandBox>
-          <p className="text-xs leading-6 text-slate-500">
-            ينشئ ملفاً مؤرخاً داخل <b>backups/</b>. للاسترجاع:
-          </p>
-          <CommandBox>docker exec -i halaqa-postgres psql -U halaqa_admin -d halaqa_db &lt; backups/ملف.sql</CommandBox>
-          <p className="text-xs text-slate-500">يُنصح بجدولته يومياً (Task Scheduler أو cron) وتجربة الاسترجاع مرة قبل الاعتماد عليه.</p>
-        </div>
-      </Card>
+      <BackupCard />
     </div>
   );
 }
