@@ -106,21 +106,27 @@ export default function StudentRecord() {
   const fetchFrom = [monthStart, rangeFrom].filter(Boolean).sort()[0];
   const fetchTo = [monthEnd, rangeTo].filter(Boolean).sort().at(-1);
 
+  // أيام الدراسة إعداد ثابت للمركز: مرة واحدة لا مع كل تغيير شهر.
   useEffect(() => {
     let current = true;
-    (async () => {
-      try {
-        const [att, days] = await Promise.all([getAttendance(), getStudyDays()]);
-        if (!current) return;
-        setAttendance(Array.isArray(att) ? att : att?.data ?? []);
-        setStudyDays(days);
-      } catch (e) {
-        console.error("Error loading attendance:", e);
-        if (current) setError("تعذّر تحميل سجل الطالب.");
-      }
-    })();
+    getStudyDays()
+      .then((days) => current && setStudyDays(days))
+      .catch((e) => console.error("Error loading study days:", e));
     return () => { current = false; };
   }, []);
+
+  // الحضور مقيَّد بنفس نطاق سجلات الحفظ. بلا from/to يعيد الخادم حضور المركز
+  // كله منذ نشأته، وينمو بلا حدّ بينما المعروض شهر واحد.
+  useEffect(() => {
+    let current = true;
+    getAttendance({ from: fetchFrom, to: fetchTo })
+      .then((att) => current && setAttendance(Array.isArray(att) ? att : att?.data ?? []))
+      .catch((e) => {
+        console.error("Error loading attendance:", e);
+        if (current) setError("تعذّر تحميل سجل الطالب.");
+      });
+    return () => { current = false; };
+  }, [fetchFrom, fetchTo]);
 
   useEffect(() => {
     let current = true;

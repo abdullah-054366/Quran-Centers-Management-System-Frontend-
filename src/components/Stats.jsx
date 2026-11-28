@@ -84,17 +84,20 @@ export default function Stats() {
           return;
         }
 
+        // المطلوب حضور اليوم وحده: نطلبه مقيَّداً بتاريخه. بلا from/to يعيد
+        // الخادم حضور المركز كله منذ نشأته لتُستخرج منه خانة واحدة.
+        const today = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Riyadh",
+        }).format(new Date());
+
         const [students, attendance] = await Promise.all([
           getStudents(),
-          getAttendance(),
+          getAttendance({ from: today, to: today }),
         ]);
 
         if (!isMounted) return;
 
         const activeStudents = students.filter((student) => student.isActive);
-        const today = new Intl.DateTimeFormat("en-CA", {
-          timeZone: "Asia/Riyadh",
-        }).format(new Date());
         const activeStudentIds = new Set(
           activeStudents.map((student) => student.studentId),
         );

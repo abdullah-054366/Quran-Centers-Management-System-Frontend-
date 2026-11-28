@@ -19,6 +19,10 @@ export const regenerateMyCenterCode = async (centerId) =>
 
 export const getSystemStatus = async () => (await api.get("/Settings/system")).data;
 
+// صحّة النظام وحدها: بلا عدّادات الجداول، فهي رخيصة ويجوز استدعاؤها دورياً.
+// getSystemStatus الكاملة تُستدعى مرة واحدة في صفحة الإعدادات لا في حلقة.
+export const getSystemHealth = async () => (await api.get("/Settings/health")).data;
+
 // نسخة احتياطية فورية: ملف .sql.gz يُنشئه الخادم ويُرسله في الاستجابة.
 // المهلة أطول بكثير من الافتراضية (15 ثانية) لأن pg_dump قد يطول على قاعدة كبيرة.
 export const downloadBackup = async () => {

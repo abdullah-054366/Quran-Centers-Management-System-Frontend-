@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Building2, GraduationCap, Layers, UserRound, Users } from "lucide-react";
 import { getPlatformOverview } from "../api/centers";
-import { getSystemStatus } from "../api/settings";
+import { getSystemHealth } from "../api/settings";
 import PlatformHealth from "./PlatformHealth";
 import { apiErrorMessage } from "../lib/apiError";
 import { formatDate } from "./AdminUi";
@@ -73,18 +73,28 @@ export default function PlatformOverview() {
     };
   }, []);
 
-  // حالة النظام تُحدَّث وحدها كل 30 ثانية؛ فشلها لا يحجب إحصاءات المنصة.
+  // صحة النظام تُحدَّث وحدها كل 30 ثانية؛ فشلها لا يحجب إحصاءات المنصة.
+  // نقطة health خفيفة بلا COUNT، ولا نسأل أصلاً والتبويب مخفي: لوحة منسية
+  // في تبويب خلفي لا يجوز أن تُشغّل الخادم بلا قارئ.
   useEffect(() => {
     let alive = true;
-    const load = () =>
-      getSystemStatus()
-        .then((result) => alive && setStatus(result))
+    const load = () => {
+      if (document.hidden) return;
+      getSystemHealth()
+        .then((result) => {
+          if (!alive) return;
+          setStatus(result);
+          setStatusError("");
+        })
         .catch((err) => alive && setStatusError(apiErrorMessage(err, "تعذّر قراءة حالة النظام.")));
+    };
     load();
     const timer = setInterval(load, 30000);
+    document.addEventListener("visibilitychange", load);
     return () => {
       alive = false;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
     };
   }, []);
 
@@ -105,7 +115,7 @@ export default function PlatformOverview() {
 
   return (
     <div className="space-y-6">
-      <PlatformHealth status={status} error={statusError} />
+      
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Kpi icon={Building2} label="المراكز النشطة" value={data.activeCenters} note={`من أصل ${data.totalCenters} مركز`} tone="bg-emerald-50 text-emerald-800" />
@@ -114,7 +124,7 @@ export default function PlatformOverview() {
         <Kpi icon={Layers} label="الحلقات" value={data.totalHalaqat} tone="bg-amber-50 text-amber-700" />
         <Kpi icon={Users} label="إجمالي المستخدمين" value={data.totalUsers} tone="bg-slate-100 text-slate-600" />
       </section>
-
+<PlatformHealth status={status} error={statusError} />
       <GrowthChart points={data.growth} />
 
       <div className="grid gap-6 lg:grid-cols-2">
