@@ -21,3 +21,9 @@ export const getStudentById = async (studentId) => {
     throw error;
   }
 };
+
+// إضافة طالب من المعلّم أو مسؤول المركز. المركز يُشتقّ في الخادم من الحلقة.
+export const createStudent = async (student) => {
+  const response = await api.post(STUDENTS_ENDPOINT, student);
+  return response.data;
+};

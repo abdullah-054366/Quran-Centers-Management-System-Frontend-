@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { CalendarCheck } from "lucide-react";
 import Stats from "../../components/Stats";
+import Leaderboard from "../../components/Leaderboard";
 import PlatformOverview from "../../components/PlatformOverview";
 import { useAuth } from "../../context/AuthContext";
 
@@ -43,7 +44,15 @@ export default function Dashboard() {
         )}
       </section>
 
-      {adminRoles.includes(user?.role) ? <PlatformOverview /> : <Stats />}
+      {adminRoles.includes(user?.role) ? (
+        <PlatformOverview />
+      ) : (
+        <>
+          <Stats />
+          {/* المتميّزون للمعلّم ومسؤول المركز والطالب؛ مدير المنصّة لا يرى بيانات الطلاب. */}
+          <Leaderboard />
+        </>
+      )}
     </main>
   );
 }

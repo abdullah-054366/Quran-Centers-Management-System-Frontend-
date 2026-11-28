@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Eye, GraduationCap, Search, Users } from "lucide-react";
+import { Eye, GraduationCap, Search, UserPlus, Users } from "lucide-react";
 import { getStudents } from "../../api/students";
+import { useAuth } from "../../context/AuthContext";
+import AddStudentModal from "../../components/students/AddStudentModal";
 
 function StatCard({ title, value, subtitle, Icon, iconStyle }) {
   return (
@@ -52,6 +54,10 @@ export default function Students() {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [addOpen, setAddOpen] = useState(false);
+  const { role } = useAuth();
+  // الإضافة لمن يدير الحلقة فعلاً؛ الخادم يفرض النطاق نفسه.
+  const canAdd = role === "CenterAdmin" || role === "Teacher";
   async function fetchStudents() {
     try {
       const data = await getStudents();
@@ -189,6 +195,17 @@ export default function Students() {
               </option>
             ))}
           </select>
+
+          {canAdd && (
+            <button
+              type="button"
+              onClick={() => setAddOpen(true)}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 text-sm font-bold text-white hover:bg-emerald-900"
+            >
+              <UserPlus size={17} />
+              إضافة طالب
+            </button>
+          )}
         </div>
 
         {/* جدول الطلاب */}
@@ -291,6 +308,9 @@ export default function Students() {
           </div>
         </footer>
       </section>
+      {addOpen && (
+        <AddStudentModal onClose={() => setAddOpen(false)} onCreated={fetchStudents} />
+      )}
     </main>
   );
 }

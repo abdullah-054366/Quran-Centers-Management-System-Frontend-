@@ -350,6 +350,7 @@ function CenterTab({ isAdmin }) {
         defaultEndTime: s.defaultEndTime,
         lateAfterMinutes: s.lateAfterMinutes,
         excusedCountsAsAttended: s.excusedCountsAsAttended,
+        leaderboardEnabled: s.leaderboardEnabled !== false,
       });
     } catch (e) {
       setError(getErrorMessage(e));
@@ -397,6 +398,7 @@ function CenterTab({ isAdmin }) {
           defaultEndTime: form.defaultEndTime,
           lateAfterMinutes: Number(form.lateAfterMinutes),
           excusedCountsAsAttended: form.excusedCountsAsAttended,
+          leaderboardEnabled: form.leaderboardEnabled,
         },
         target,
       );
@@ -565,6 +567,21 @@ function CenterTab({ isAdmin }) {
                     onChange={(e) => setForm((cur) => ({ ...cur, excusedCountsAsAttended: e.target.checked }))}
                   />
                   احتساب «مستأذن» ضمن الحضور
+                </label>
+
+                <label className="flex items-start gap-3 text-sm font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-5 w-5 accent-emerald-700"
+                    checked={form.leaderboardEnabled}
+                    onChange={(e) => setForm((cur) => ({ ...cur, leaderboardEnabled: e.target.checked }))}
+                  />
+                  <span>
+                    عرض قائمة المتميّزين
+                    <span className="mt-1 block text-xs font-normal text-slate-400">
+                      أفضل خمسة في كل حلقة، يراها المعلّم والطالب ومسؤول المركز. أطفئها إن كنت لا ترى المنافسة المعلنة مناسبة.
+                    </span>
+                  </span>
                 </label>
               </div>
             </Card>
