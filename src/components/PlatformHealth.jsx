@@ -1,4 +1,4 @@
-import { Activity, Cpu, Database, HardDrive, MemoryStick } from "lucide-react";
+import { Activity, Cpu, Database, HardDrive, MemoryStick, RefreshCw } from "lucide-react";
 
 const bytes = (n) => {
   if (n == null) return "—";
@@ -60,7 +60,7 @@ function RequestSpark({ points }) {
   );
 }
 
-export default function PlatformHealth({ status, error }) {
+export default function PlatformHealth({ status, error, loading, onRefresh }) {
   if (error) {
     return (
       <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
@@ -122,6 +122,18 @@ export default function PlatformHealth({ status, error }) {
         <h2 className="text-base font-extrabold text-slate-800">صحة النظام</h2>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className={`rounded-full px-3 py-1 font-bold ${tone.chip}`}>{tone.label}</span>
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={loading}
+              title="تحديث الآن"
+              aria-label="تحديث حالة النظام"
+              className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 disabled:opacity-40"
+            >
+              <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+            </button>
+          )}
           <span className={`rounded-full px-3 py-1 font-semibold ${status.databaseOk ? "bg-slate-100 text-slate-600" : "bg-rose-50 text-rose-700"}`}>
             قاعدة البيانات {status.databaseOk ? "متصلة" : "غير متصلة"}
             {status.databaseLatencyMs != null && status.databaseOk ? ` · ${status.databaseLatencyMs} م.ث` : ""}
@@ -187,7 +199,7 @@ export default function PlatformHealth({ status, error }) {
         {status.databaseConnections != null
           ? `${status.databaseConnections} اتصال نشط بقاعدة البيانات من ${status.databaseMaxConnections ?? "؟"} · `
           : ""}
-        حجم القاعدة {bytes(status.databaseSizeBytes)} · العدّاد يُصفَّر عند إعادة تشغيل الخادم
+        يُحدَّث كل 7 دقائق · العدّاد يُصفَّر عند إعادة تشغيل الخادم
       </p>
     </section>
   );

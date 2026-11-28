@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Building2, GraduationCap, Layers, UserRound, Users } from "lucide-react";
 import { getPlatformOverview } from "../api/centers";
@@ -62,6 +62,7 @@ export default function PlatformOverview() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState(null);
   const [statusError, setStatusError] = useState("");
+  const [healthLoading, setHealthLoading] = useState(true);
 
   useEffect(() => {
     let alive = true;
@@ -73,35 +74,36 @@ export default function PlatformOverview() {
     };
   }, []);
 
-  // صحة النظام تُحدَّث وحدها كل 30 ثانية؛ فشلها لا يحجب إحصاءات المنصة.
-  // نقطة health خفيفة بلا COUNT، ولا نسأل أصلاً والتبويب مخفي: لوحة منسية
-  // في تبويب خلفي لا يجوز أن تُشغّل الخادم بلا قارئ.
-  useEffect(() => {
-    let alive = true;
-    const load = () => {
-      if (document.hidden) return;
-      getSystemHealth()
-        .then((result) => {
-          if (!alive) return;
-          setStatus(result);
-          setStatusError("");
-        })
-        .catch((err) => alive && setStatusError(apiErrorMessage(err, "تعذّر قراءة حالة النظام.")));
-    };
-    load();
-    const timer = setInterval(load, 30000);
-    document.addEventListener("visibilitychange", load);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", load);
-    };
+  // صحة النظام تُحدَّث وحدها كل 7 دقائق؛ فشلها لا يحجب إحصاءات المنصة.
+  // 7 دقائق لا نصف دقيقة: نحو 9 طلبات في الساعة بدل 120 لكل تبويب مفتوح،
+  // ومن أراد قراءة فورية فزر التحديث أمامه.
+  // ولا نسأل أصلاً والتبويب مخفي: لوحة منسية في الخلفية لا تُشغّل الخادم بلا قارئ.
+  const loadHealth = useCallback(() => {
+    if (document.hidden) return;
+    setHealthLoading(true);
+    getSystemHealth()
+      .then((result) => {
+        setStatus(result);
+        setStatusError("");
+      })
+      .catch((err) => setStatusError(apiErrorMessage(err, "تعذّر قراءة حالة النظام.")))
+      .finally(() => setHealthLoading(false));
   }, []);
+
+  useEffect(() => {
+    loadHealth();
+    const timer = setInterval(loadHealth, 7 * 60 * 1000);
+    document.addEventListener("visibilitychange", loadHealth);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", loadHealth);
+    };
+  }, [loadHealth]);
 
   if (error || !data) {
     return (
       <div className="space-y-6">
-        <PlatformHealth status={status} error={statusError} />
+        <PlatformHealth status={status} error={statusError} loading={healthLoading} onRefresh={loadHealth} />
         {error ? (
           <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p>
         ) : (
@@ -124,7 +126,7 @@ export default function PlatformOverview() {
         <Kpi icon={Layers} label="الحلقات" value={data.totalHalaqat} tone="bg-amber-50 text-amber-700" />
         <Kpi icon={Users} label="إجمالي المستخدمين" value={data.totalUsers} tone="bg-slate-100 text-slate-600" />
       </section>
-<PlatformHealth status={status} error={statusError} />
+<PlatformHealth status={status} error={statusError} loading={healthLoading} onRefresh={loadHealth} />
       <GrowthChart points={data.growth} />
 
       <div className="grid gap-6 lg:grid-cols-2">
