@@ -47,10 +47,21 @@ function App() {
             }
           />
 
-          <Route path="/student-record" element={<StudentRecord />} />
+          <Route
+            path="/student-record"
+            element={
+              <RequireRole allowedRoles={["CenterAdmin", "Teacher", "Student"]}>
+                <StudentRecord />
+              </RequireRole>
+            }
+          />
           <Route
             path="/student-record/:studentId"
-            element={<StudentRecord />}
+            element={
+              <RequireRole allowedRoles={["CenterAdmin", "Teacher", "Student"]}>
+                <StudentRecord />
+              </RequireRole>
+            }
           />
 
           <Route
@@ -90,7 +101,7 @@ function App() {
             path="/groups"
             element={
               <RequireRole
-                allowedRoles={["PlatformAdmin", "Admin", "CenterAdmin", "Teacher"]}
+                allowedRoles={["CenterAdmin", "Teacher"]}
               >
                 <HalaqatPage />
               </RequireRole>
@@ -100,14 +111,7 @@ function App() {
           <Route
             path="/students"
             element={
-              <RequireRole
-                allowedRoles={[
-                  "PlatformAdmin",
-                  "Admin",
-                  "CenterAdmin",
-                  "Teacher",
-                ]}
-              >
+              <RequireRole allowedRoles={["CenterAdmin", "Teacher"]}>
                 <Students />
               </RequireRole>
             }
@@ -115,14 +119,19 @@ function App() {
           <Route
             path="/teachers"
             element={
-              <RequireRole
-                allowedRoles={["PlatformAdmin", "Admin", "CenterAdmin"]}
-              >
+              <RequireRole allowedRoles={["CenterAdmin"]}>
                 <Teachers />
               </RequireRole>
             }
           />
-          <Route path="/students/:id" element={<StudentProfile />} />
+          <Route
+            path="/students/:id"
+            element={
+              <RequireRole allowedRoles={["CenterAdmin", "Teacher"]}>
+                <StudentProfile />
+              </RequireRole>
+            }
+          />
           <Route
             path="/memorization"
             element={
@@ -134,14 +143,7 @@ function App() {
           <Route
             path="/attendance"
             element={
-              <RequireRole
-                allowedRoles={[
-                  "PlatformAdmin",
-                  "Admin",
-                  "CenterAdmin",
-                  "Teacher",
-                ]}
-              >
+              <RequireRole allowedRoles={["CenterAdmin", "Teacher", "Student"]}>
                 <AttendanceRegistration />
               </RequireRole>
             }
@@ -150,13 +152,7 @@ function App() {
             path="/plans"
             element={
               <RequireRole
-                allowedRoles={[
-                  "PlatformAdmin",
-                  "Admin",
-                  "CenterAdmin",
-                  "Teacher",
-                  "Student",
-                ]}
+                allowedRoles={["CenterAdmin", "Teacher", "Student"]}
               >
                 <Plans />
               </RequireRole>
@@ -166,13 +162,7 @@ function App() {
             path="/plans/:planId"
             element={
               <RequireRole
-                allowedRoles={[
-                  "PlatformAdmin",
-                  "Admin",
-                  "CenterAdmin",
-                  "Teacher",
-                  "Student",
-                ]}
+                allowedRoles={["CenterAdmin", "Teacher", "Student"]}
               >
                 <PlanSchedule />
               </RequireRole>

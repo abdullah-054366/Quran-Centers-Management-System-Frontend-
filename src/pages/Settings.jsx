@@ -4,8 +4,12 @@ import {
   Building2,
   Check,
   Copy,
+  Cpu,
   Database,
   Download,
+  HardDrive,
+  MemoryStick,
+  Timer,
   KeyRound,
   LogOut,
   Moon,
@@ -591,6 +595,149 @@ function CommandBox({ children }) {
   );
 }
 
+const pct = (used, total) => (total > 0 ? Math.round((used / total) * 100) : null);
+
+// عتبات الإنذار: دون الأولى سليم، وبين الاثنتين انتباه، وفوق الثانية ضغط.
+const LEVELS = {
+  ok: { label: "سليم", chip: "bg-emerald-50 text-emerald-800", bar: "bg-emerald-600" },
+  warn: { label: "انتباه", chip: "bg-amber-50 text-amber-800", bar: "bg-amber-500" },
+  high: { label: "مضغوط", chip: "bg-rose-50 text-rose-700", bar: "bg-rose-600" },
+};
+
+const levelOf = (value, warn, high) =>
+  value == null ? null : value >= high ? "high" : value >= warn ? "warn" : "ok";
+
+function Meter({ icon: Icon, label, percent, detail, level }) {
+  const tone = LEVELS[level] ?? LEVELS.ok;
+  return (
+    <div className="rounded-xl border border-slate-100 bg-white p-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2 text-sm font-semibold text-slate-600">
+          <Icon size={15} className="text-slate-400" />
+          {label}
+        </span>
+        <span className="text-sm font-extrabold text-slate-800">
+          {percent == null ? "—" : `${percent}%`}
+        </span>
+      </div>
+      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
+        <div className={`h-full rounded-full ${tone.bar}`} style={{ width: `${Math.min(100, percent ?? 0)}%` }} />
+      </div>
+      <p className="mt-2 text-xs text-slate-500">{detail}</p>
+    </div>
+  );
+}
+
+function Figure({ icon: Icon, label, value, note }) {
+  return (
+    <div className="rounded-xl border border-slate-100 bg-white p-3.5">
+      <span className="flex items-center gap-2 text-sm font-semibold text-slate-600">
+        <Icon size={15} className="text-slate-400" />
+        {label}
+      </span>
+      <p className="mt-1.5 text-xl font-extrabold text-slate-800">{value}</p>
+      {note && <p className="mt-1 text-xs text-slate-500">{note}</p>}
+    </div>
+  );
+}
+
+function HealthCard({ status }) {
+  if (!status) return null;
+
+  const memUsed =
+    status.hostMemoryTotalBytes != null && status.hostMemoryAvailableBytes != null
+      ? status.hostMemoryTotalBytes - status.hostMemoryAvailableBytes
+      : null;
+  const memPercent = memUsed == null ? null : pct(memUsed, status.hostMemoryTotalBytes);
+
+  const diskUsed =
+    status.diskTotalBytes != null && status.diskFreeBytes != null
+      ? status.diskTotalBytes - status.diskFreeBytes
+      : null;
+  const diskPercent = diskUsed == null ? null : pct(diskUsed, status.diskTotalBytes);
+
+  // متوسّط الحمل يُقارَن بعدد الأنوية: 1.0 لكل نواة يعني الخادم مشغول تماماً.
+  const cores = status.processorCount || 1;
+  const loadRatio = status.loadAverage1 == null ? null : Math.round((status.loadAverage1 / cores) * 100);
+
+  const levels = [
+    levelOf(memPercent, 80, 92),
+    levelOf(diskPercent, 80, 92),
+    levelOf(loadRatio, 80, 120),
+    levelOf(status.databaseLatencyMs, 150, 500),
+  ].filter(Boolean);
+
+  const overall = levels.includes("high") ? "high" : levels.includes("warn") ? "warn" : "ok";
+  const tone = LEVELS[overall];
+  const unavailable = memPercent == null && diskPercent == null && loadRatio == null;
+
+  return (
+    <Card title="صحة الخادم" hint="قراءات لحظية من جهاز الخادم وقاعدة البيانات.">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <span className={`rounded-full px-3 py-1 text-sm font-bold ${tone.chip}`}>{tone.label}</span>
+        <span className="text-xs text-slate-500">{cores} نواة</span>
+      </div>
+
+      {unavailable ? (
+        <p className="text-sm text-slate-500">
+          قراءات الجهاز غير متاحة في هذه البيئة. تظهر كاملة على خادم لينكس.
+        </p>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Meter
+            icon={MemoryStick}
+            label="ذاكرة الخادم"
+            percent={memPercent}
+            level={levelOf(memPercent, 80, 92)}
+            detail={
+              memUsed == null
+                ? "غير متاحة"
+                : `${formatBytes(memUsed)} مستخدمة من ${formatBytes(status.hostMemoryTotalBytes)}`
+            }
+          />
+          <Meter
+            icon={HardDrive}
+            label="مساحة القرص"
+            percent={diskPercent}
+            level={levelOf(diskPercent, 80, 92)}
+            detail={
+              status.diskFreeBytes == null
+                ? "غير متاحة"
+                : `${formatBytes(status.diskFreeBytes)} حرة من ${formatBytes(status.diskTotalBytes)}`
+            }
+          />
+          <Meter
+            icon={Cpu}
+            label="حمل المعالج"
+            percent={loadRatio}
+            level={levelOf(loadRatio, 80, 120)}
+            detail={
+              status.loadAverage1 == null
+                ? "غير متاح"
+                : `متوسط ${status.loadAverage1.toFixed(2)} · ${status.loadAverage5?.toFixed(2) ?? "—"} · ${status.loadAverage15?.toFixed(2) ?? "—"}`
+            }
+          />
+          <Figure
+            icon={Timer}
+            label="استجابة قاعدة البيانات"
+            value={status.databaseLatencyMs == null ? "—" : `${status.databaseLatencyMs} م.ث`}
+            note={
+              status.databaseConnections == null
+                ? null
+                : `${status.databaseConnections} اتصال نشط من ${status.databaseMaxConnections ?? "؟"}`
+            }
+          />
+        </div>
+      )}
+
+      <p className="mt-4 text-xs leading-6 text-slate-500">
+        <b>حمل المعالج</b> نسبة متوسط الحمل إلى عدد الأنوية: فوق 100% يعني أن الطلبات تنتظر دورها.
+        القراءات للخادم كله لا لحاوية الـ API وحدها.
+      </p>
+    </Card>
+  );
+}
+
 function BackupCard() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -719,6 +866,8 @@ function SystemTab() {
           تحديث
         </button>
       </Card>
+
+      <HealthCard status={status} />
 
       <BackupCard />
     </div>

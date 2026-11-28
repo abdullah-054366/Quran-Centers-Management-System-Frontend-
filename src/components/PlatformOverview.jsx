@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Building2, CalendarCheck, GraduationCap, Layers, UserRound, Users } from "lucide-react";
+import { Building2, GraduationCap, Layers, UserRound, Users } from "lucide-react";
 import { getPlatformOverview } from "../api/centers";
+import { getSystemStatus } from "../api/settings";
+import PlatformHealth from "./PlatformHealth";
 import { apiErrorMessage } from "../lib/apiError";
 import { formatDate } from "./AdminUi";
 
@@ -58,6 +60,8 @@ function GrowthChart({ points }) {
 export default function PlatformOverview() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const [status, setStatus] = useState(null);
+  const [statusError, setStatusError] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -69,29 +73,46 @@ export default function PlatformOverview() {
     };
   }, []);
 
-  if (error) return <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p>;
-  if (!data) return <p className="py-10 text-center text-sm text-slate-500">جارٍ تحميل الإحصاءات…</p>;
+  // حالة النظام تُحدَّث وحدها كل 30 ثانية؛ فشلها لا يحجب إحصاءات المنصة.
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      getSystemStatus()
+        .then((result) => alive && setStatus(result))
+        .catch((err) => alive && setStatusError(apiErrorMessage(err, "تعذّر قراءة حالة النظام.")));
+    load();
+    const timer = setInterval(load, 30000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, []);
 
-  const rate = data.monthAttendanceRecords
-    ? Math.round((data.monthAttendedRecords / data.monthAttendanceRecords) * 100)
-    : null;
+  if (error || !data) {
+    return (
+      <div className="space-y-6">
+        <PlatformHealth status={status} error={statusError} />
+        {error ? (
+          <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700">{error}</p>
+        ) : (
+          <p className="py-10 text-center text-sm text-slate-500">جارٍ تحميل الإحصاءات…</p>
+        )}
+      </div>
+    );
+  }
+
   const maxActivity = Math.max(1, ...data.topCenters.map((c) => c.monthActivity));
 
   return (
     <div className="space-y-6">
+      <PlatformHealth status={status} error={statusError} />
+
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Kpi icon={Building2} label="المراكز النشطة" value={data.activeCenters} note={`من أصل ${data.totalCenters} مركز`} tone="bg-emerald-50 text-emerald-800" />
         <Kpi icon={GraduationCap} label="الطلاب النشطون" value={data.activeStudents} note={`من أصل ${data.totalStudents} طالب`} tone="bg-sky-50 text-sky-700" />
         <Kpi icon={UserRound} label="المعلمون" value={data.totalTeachers} tone="bg-violet-50 text-violet-700" />
         <Kpi icon={Layers} label="الحلقات" value={data.totalHalaqat} tone="bg-amber-50 text-amber-700" />
         <Kpi icon={Users} label="إجمالي المستخدمين" value={data.totalUsers} tone="bg-slate-100 text-slate-600" />
-        <Kpi
-          icon={CalendarCheck}
-          label="نسبة الحضور هذا الشهر"
-          value={rate === null ? "—" : `${rate}%`}
-          note={`${data.monthAttendedRecords} من ${data.monthAttendanceRecords} تسجيل`}
-          tone="bg-rose-50 text-rose-700"
-        />
       </section>
 
       <GrowthChart points={data.growth} />
