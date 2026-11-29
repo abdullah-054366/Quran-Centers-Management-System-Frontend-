@@ -235,12 +235,55 @@ function GroupStudentsModal({ group, onClose, onChanged }) {
   );
 }
 
+const WEEKDAYS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+
+// "0,1,2,3,4" ⇄ [0,1,2,3,4]
+const parseDays = (days) =>
+  String(days ?? "")
+    .split(",")
+    .map((part) => Number(part.trim()))
+    .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6);
+
+function DaysPicker({ value, onChange }) {
+  const selected = new Set(value);
+  const toggle = (day) => {
+    const next = new Set(selected);
+    if (next.has(day)) next.delete(day);
+    else next.add(day);
+    onChange([...next].sort((a, b) => a - b));
+  };
+
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-1.5">
+      {WEEKDAYS.map((label, day) => {
+        const active = selected.has(day);
+        return (
+          <button
+            key={day}
+            type="button"
+            onClick={() => toggle(day)}
+            aria-pressed={active}
+            className={`rounded-xl border px-3 py-2 text-sm font-bold transition ${
+              active
+                ? "border-emerald-800 bg-emerald-800 text-white"
+                : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+            }`}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function GroupFormModal({ group, isAdmin, centerId, onClose, onSave, saving, error }) {
   const [form, setForm] = useState({
     halaqaName: group?.halaqaName ?? "",
     description: group?.description ?? "",
     centerId: group?.centerId ?? (isAdmin ? "" : centerId ?? ""),
     teacherId: group?.teacherId ?? "",
+    days: parseDays(group?.days ?? "0,1,2,3,4"),
     isActive: group?.isActive ?? true,
   });
   const [centers, setCenters] = useState([]);
@@ -303,6 +346,7 @@ function GroupFormModal({ group, isAdmin, centerId, onClose, onSave, saving, err
       teacherId: Number(form.teacherId) || null,
       halaqaName: form.halaqaName.trim(),
       description: form.description.trim() || null,
+      days: form.days.join(","),
       isActive: form.isActive,
     });
   };
@@ -390,6 +434,14 @@ function GroupFormModal({ group, isAdmin, centerId, onClose, onSave, saving, err
               سيتم ربط الحلقة بمركزك تلقائيًا.
             </div>
           )}
+
+          <div className="block text-sm font-semibold text-slate-700">
+            أيام انعقاد الحلقة
+            <DaysPicker value={form.days} onChange={(days) => setForm((cur) => ({ ...cur, days }))} />
+            <p className="mt-1.5 text-xs font-normal text-slate-400">
+              لا يُسجَّل حضور ولا غياب في غير هذه الأيام، إلا بتسجيل استثنائي بسبب مكتوب.
+            </p>
+          </div>
 
           <label className="block text-sm font-semibold text-slate-700">
             المدرس

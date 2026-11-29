@@ -33,9 +33,13 @@ export const getStudentsByHalaqa = async (halaqaId) => {
   }
 };
 
-export const saveAttendance = async (attendanceRecords) => {
+// offDayReason: سبب التسجيل في يوم ليس من أيام الحلقة. يرفض الخادم بدونه،
+// ويقيّده في سجل التدقيق معه.
+export const saveAttendance = async (attendanceRecords, offDayReason) => {
   try {
-    const response = await api.post(`${ATTENDANCE_ENDPOINT}/Bulk`, attendanceRecords);
+    const response = await api.post(`${ATTENDANCE_ENDPOINT}/Bulk`, attendanceRecords, {
+      params: offDayReason ? { offDayReason } : undefined,
+    });
     return response.data;
   } catch (error) {
     console.error("Error saving attendance:", error);

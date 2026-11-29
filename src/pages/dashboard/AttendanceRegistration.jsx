@@ -11,6 +11,14 @@ const STATUSES = [
   { value: 4, label: "مستأذن", short: "ذ" },
 ];
 
+const WEEKDAYS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+
+const parseDays = (days) =>
+  String(days ?? "")
+    .split(",")
+    .map((part) => Number(part.trim()))
+    .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6);
+
 // ألوان كل حالة: خلفية الصفّ الفاتحة وحدّه، ولون الزر المختار، ولون النص.
 const TONES = {
   1: { row: "bg-emerald-50 border-emerald-200", solid: "bg-emerald-700 border-emerald-700", dot: "bg-emerald-700", text: "text-emerald-800", pill: "bg-emerald-50 text-emerald-800", big: "bg-emerald-50 border-emerald-200 text-emerald-800", bigOn: "border-emerald-700" },
@@ -231,6 +239,7 @@ export default function AttendanceRegistration() {
   const [callOpen, setCallOpen] = useState(false);
   const [callIndex, setCallIndex] = useState(0);
   const [openNote, setOpenNote] = useState(null);
+  const [offDayReason, setOffDayReason] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -330,6 +339,11 @@ export default function AttendanceRegistration() {
   const allMarked = students.length > 0 && marked === students.length;
   const progress = students.length ? Math.round((marked / students.length) * 100) : 0;
   const halaqa = halaqas.find((h) => String(h.halaqaId) === halaqaId);
+
+  // يوم ليس من أيام الحلقة: الخادم يرفضه إلا بسبب مكتوب.
+  const halaqaDays = parseDays(halaqa?.days);
+  const weekday = date ? new Date(`${date}T00:00:00Z`).getUTCDay() : null;
+  const isOffDay = Boolean(halaqa) && halaqaDays.length > 0 && weekday !== null && !halaqaDays.includes(weekday);
   const callDone = students.filter((st) => statusBy[st.studentId]).length;
 
   function setStatus(studentId, status) {
@@ -365,6 +379,8 @@ export default function AttendanceRegistration() {
     if (!date || date > today) return setError("اختر تاريخاً صحيحاً لا يتجاوز اليوم.");
     if (!allMarked) return setError("حدّد حالة كل طالب قبل الحفظ.");
     if (!halaqa) return setError("اختر الحلقة أولاً.");
+    if (isOffDay && offDayReason.trim().length < 3)
+      return setError("اكتب سبب التسجيل في يوم ليس من أيام الحلقة.");
 
     setSaving(true);
     try {
@@ -376,9 +392,10 @@ export default function AttendanceRegistration() {
         status: statusBy[s.studentId],
         notes: notesBy[s.studentId]?.trim() || null,
       }));
-      const result = await saveAttendance(payload);
+      const result = await saveAttendance(payload, isOffDay ? offDayReason.trim() : undefined);
       setNotice(`تم حفظ حضور ${result?.savedCount ?? payload.length} طالباً بتاريخ ${formatShortDate(date)}.`);
       setDirty(false);
+      setOffDayReason("");
       setTick((t) => t + 1);
     } catch (requestError) {
       setError(getErrorMessage(requestError));
@@ -467,6 +484,25 @@ export default function AttendanceRegistration() {
             )}
           </div>
         </>
+      )}
+
+      {isOffDay && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <p className="flex gap-2 text-sm font-bold text-amber-900">
+            <CircleAlert size={18} className="mt-0.5 shrink-0" />
+            {WEEKDAYS[weekday]} ليس من أيام {halaqa?.halaqaName}.
+          </p>
+          <p className="mt-1 text-xs text-amber-800">
+            للتسجيل الاستثنائي (جلسة تعويضية مثلاً) اكتب السبب. يُحفظ في سجل التدقيق.
+          </p>
+          <input
+            value={offDayReason}
+            onChange={(event) => setOffDayReason(event.target.value)}
+            maxLength={200}
+            placeholder="سبب التسجيل في هذا اليوم"
+            className="mt-2.5 w-full rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-amber-500"
+          />
+        </div>
       )}
 
       {error && (

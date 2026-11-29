@@ -7,6 +7,7 @@ import {
   getMemorizationStudents,
   saveMemorizationRecords,
 } from "../../api/memorization";
+import { getAttendance } from "../../api/attendance";
 import { getErrorMessage } from "../../api/axiosClient";
 import ayahLines from "../../data/ayahLines.json";
 import { createLineCalculator, linesToPages } from "../../lib/quranLines";
@@ -265,6 +266,7 @@ export default function MemorizationReview() {
   const sessionIdRef = useRef(null);
   // جلسة قائمة يجري تعديلها: نرسل معرّفها نفسه فيستبدل الخادم صفوفها.
   const [editingSessionId, setEditingSessionId] = useState(null);
+  const [absentIds, setAbsentIds] = useState(() => new Set());
 
   useEffect(() => {
     let alive = true;
@@ -279,6 +281,25 @@ export default function MemorizationReview() {
       alive = false;
     };
   }, []);
+
+  // الغائبون والمستأذنون في هذا اليوم: الخادم يرفض التسميع لهم، فنمنعه هنا
+  // بسبب ظاهر بدل أن يصطدم المعلّم برسالة بعد ملء النموذج كاملاً.
+  useEffect(() => {
+    if (!date) return undefined;
+    let alive = true;
+    getAttendance({ from: date, to: date })
+      .then((data) => {
+        if (!alive) return;
+        const rows = Array.isArray(data) ? data : data?.data ?? [];
+        setAbsentIds(new Set(
+          rows.filter((row) => row.status === 2 || row.status === 4).map((row) => row.studentId),
+        ));
+      })
+      .catch(() => alive && setAbsentIds(new Set()));
+    return () => {
+      alive = false;
+    };
+  }, [date]);
 
   // من سُجّل له في التاريخ المختار: متابعة للمعلم، لا اختيار للطالب.
   useEffect(() => {
@@ -492,9 +513,10 @@ export default function MemorizationReview() {
           >
             <option value="">اختر الطالب</option>
             {students.map((student) => (
-              <option key={student.id} value={student.id}>
+              <option key={student.id} value={student.id} disabled={absentIds.has(student.id)}>
                 {student.name}
                 {student.group ? ` — ${student.group}` : ""}
+                {absentIds.has(student.id) ? " (غائب)" : ""}
               </option>
             ))}
           </select>

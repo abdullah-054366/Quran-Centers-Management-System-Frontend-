@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check, Info, X } from "lucide-react";
 import { addMemorizationPlan, updateMemorizationPlan } from "../../api/plans";
 import { getErrorMessage } from "../../api/axiosClient";
@@ -78,6 +78,12 @@ function CalcBox({ caption, sessions, title, note }) {
  * نموذج إنشاء خطة أو تعديلها (مطابق لشاشة «خطة جديدة» في تطبيق الجوال).
  * plan: الخطة القائمة عند التعديل. students: قائمة الطلاب، أو [{ self: true, studentId }] للطالب نفسه.
  */
+const parseDayList = (days) =>
+  String(days ?? "")
+    .split(",")
+    .map((part) => Number(part.trim()))
+    .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6);
+
 export default function PlanFormModal({ plan, students = [], onClose, onSaved }) {
   const isEdit = Boolean(plan);
   const today = riyadhToday();
@@ -95,6 +101,8 @@ export default function PlanFormModal({ plan, students = [], onClose, onSaved })
   const [targetRounds, setTargetRounds] = useState(plan ? String(plan.targetRounds) : "4");
   const [startDate, setStartDate] = useState(existingStart ?? today);
   const [days, setDays] = useState(plan ? [...(plan.daysOfWeek ?? [])].sort((a, b) => a - b) : [0, 2, 4]);
+  // المعلّم غيّر الأيام يدوياً: لا نكتب فوق اختياره عند تبديل الطالب.
+  const [daysTouched, setDaysTouched] = useState(false);
   const [mode, setMode] = useState(plan ? (existingEnd ? "monthly" : "open") : "monthly");
   const [months, setMonths] = useState(existingEnd ? String(monthSpan(existingStart, existingEnd)) : "1");
   const [amountMode, setAmountMode] = useState(plan ? (plan.deriveAmount ? "derived" : "fixed") : "derived");
@@ -106,6 +114,18 @@ export default function PlanFormModal({ plan, students = [], onClose, onSaved })
   const isDerived = isMonthly && amountMode === "derived";
 
   // آخر يوم في المدّة: نهاية الشهر الذي تبدأ فيه، أو الذي بعده.
+  const selected = students.find((student) => String(student.studentId) === studentId);
+  const halaqaDays = parseDayList(selected?.halaqaDays);
+
+  // خطة جديدة: ابدأ بأيام حلقة الطالب لا بافتراض ثابت، فالجلسة لا تنعقد
+  // في يوم لا تجتمع فيه الحلقة أصلاً.
+  useEffect(() => {
+    if (plan || daysTouched || halaqaDays.length === 0) return;
+    setDays(halaqaDays);
+  }, [plan, daysTouched, studentId]);
+
+  const outsideHalaqa = halaqaDays.length > 0 ? days.filter((day) => !halaqaDays.includes(day)) : [];
+
   const endDate = useMemo(
     () => (isMonthly && startDate ? spanEndKey(startDate.slice(0, 7), Number(months)) : null),
     [isMonthly, startDate, months],
@@ -368,7 +388,7 @@ export default function PlanFormModal({ plan, students = [], onClose, onSaved })
                     <button
                       key={day}
                       type="button"
-                      onClick={() => toggleDay(index)}
+                      onClick={() => { setDaysTouched(true); toggleDay(index); }}
                       aria-pressed={active}
                       className={`rounded-full border-[1.5px] px-4 py-2 text-sm font-semibold transition ${
                         active ? "border-emerald-800 bg-emerald-800 text-white" : "border-slate-200 bg-white text-slate-500"
@@ -379,6 +399,12 @@ export default function PlanFormModal({ plan, students = [], onClose, onSaved })
                   );
                 })}
               </div>
+              {outsideHalaqa.length > 0 && (
+                <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  {outsideHalaqa.map((day) => WEEKDAYS[day]).join("، ")} ليست من أيام حلقة الطالب،
+                  فلن يُسجَّل فيها حضور ولا تسميع.
+                </p>
+              )}
             </fieldset>
 
             {isDerived && bounded && (
