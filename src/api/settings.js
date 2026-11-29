@@ -53,3 +53,8 @@ export const downloadBackup = async () => {
     throw error;
   }
 };
+
+// إعدادات المنصّة (التقويم). يقرؤها كل مسجَّل، ويضبطها مدير المنصّة وحده.
+export const getPlatformSettings = async () => (await api.get("/Settings/platform")).data;
+export const updatePlatformSettings = async (payload) =>
+  (await api.put("/Settings/platform", payload)).data;

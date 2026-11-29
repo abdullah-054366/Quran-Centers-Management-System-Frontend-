@@ -3,6 +3,7 @@ import {
   Building2,
   CalendarCheck,
   ClipboardList,
+  FileBarChart,
   FileText,
   GraduationCap,
   History,
@@ -31,6 +32,7 @@ export const NAV_LINKS = [
   { to: "/attendance", label: "الحضور والغياب", short: "الحضور", icon: CalendarCheck, roles: [...CENTER_ONLY, "Student"] },
   { to: "/plans", label: "خطط الحفظ", short: "الخطط", icon: ClipboardList, roles: [...CENTER_ONLY, "Student"] },
   { to: "/student-record", label: "سجل الطالب", short: "السجل", icon: FileText, roles: [...CENTER_ONLY, "Student"] },
+  { to: "/reports", label: "تصدير التقارير", short: "التقارير", icon: FileBarChart, roles: CENTER_ONLY },
   { to: "/audit", label: "سجل التدقيق", short: "التدقيق", icon: History, roles: ADMINS },
   { to: "/settings", label: "الإعدادات", icon: Settings },
 ];

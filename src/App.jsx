@@ -8,6 +8,7 @@ import HalaqatPage from "./pages/Halaqa.jsx";
 import CenterDetails from "./pages/CenterDetails.jsx";
 import Users from "./pages/Users.jsx";
 import AuditLog from "./pages/AuditLog.jsx";
+import ReportsPage from "./pages/Reports";
 import SettingsPage from "./pages/Settings.jsx";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
@@ -89,6 +90,14 @@ function App() {
             }
           />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route
+            path="/reports"
+            element={
+              <RequireRole allowedRoles={["CenterAdmin", "Teacher"]}>
+                <ReportsPage />
+              </RequireRole>
+            }
+          />
           <Route
             path="/audit"
             element={

@@ -27,6 +27,8 @@ import {
   getCenterSettings,
   getProfile,
   downloadBackup,
+  getPlatformSettings,
+  updatePlatformSettings,
   getSystemStatus,
   logoutEverywhere,
   regenerateMyCenterCode,
@@ -755,6 +757,75 @@ function HealthCard({ status }) {
   );
 }
 
+function CalendarCard() {
+  const [calendar, setCalendar] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+
+  useEffect(() => {
+    getPlatformSettings()
+      .then((data) => setCalendar(data?.calendar === "hijri" ? "hijri" : "gregorian"))
+      .catch((e) => setError(getErrorMessage(e)));
+  }, []);
+
+  const choose = async (value) => {
+    if (value === calendar || saving) return;
+    setSaving(true);
+    setError("");
+    setDone("");
+    const previous = calendar;
+    setCalendar(value);
+    try {
+      await updatePlatformSettings({ calendar: value });
+      setDone("حُفظ. يسري على كل المراكز.");
+    } catch (e) {
+      setCalendar(previous);
+      setError(getErrorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card
+      title="التقويم"
+      hint="تنسيق عرض التواريخ وحدود أشهر التقارير. إعداد واحد يسري على كل المراكز."
+    >
+      {calendar === null ? (
+        <p className="text-sm text-slate-400">جارٍ التحميل…</p>
+      ) : (
+        <div className="flex gap-1 rounded-xl bg-slate-50 p-1 sm:max-w-sm">
+          {[
+            { id: "gregorian", label: "ميلادي" },
+            { id: "hijri", label: "هجري (أم القرى)" },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => choose(item.id)}
+              disabled={saving}
+              className={`flex-1 rounded-lg px-3 py-2 text-sm font-bold transition ${
+                calendar === item.id ? "bg-white text-emerald-800 shadow-sm" : "text-slate-500 hover:text-slate-700"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <Notice ok>{done}</Notice>
+      <Notice>{error}</Notice>
+
+      <p className="mt-3 text-xs leading-6 text-slate-500">
+        التواريخ تُخزَّن ميلادية دائماً؛ هذا الإعداد يغيّر العرض وحدود الشهر والسنة في
+        التقارير فقط. التقرير الشهري بالهجري يتبع حدود الشهر الهجري لا الميلادي.
+      </p>
+    </Card>
+  );
+}
+
 function BackupCard() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -885,6 +956,8 @@ function SystemTab() {
       </Card>
 
       <HealthCard status={status} />
+
+      <CalendarCard />
 
       <BackupCard />
     </div>
