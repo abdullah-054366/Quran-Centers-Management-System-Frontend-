@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BadgeCheck, Pencil, Plus, Search, Trash2, UserRound, Users, X } from "lucide-react";
+import { BadgeCheck, KeyRound, Pencil, Plus, Search, Trash2, UserRound, Users, X } from "lucide-react";
 import { getCenters } from "../../api/centers";
 import { addTeacher, deleteTeacher, getTeachers, updateTeacher } from "../../api/teachers";
 import { useAuth } from "../../context/AuthContext";
+import ResetPasswordDialog from "../../components/users/ResetPasswordDialog";
 
 function StatCard({ title, value, subtitle, Icon, iconStyle }) {
   return (
@@ -251,6 +252,9 @@ function TeacherFormModal({ teacher, centerId, isPlatformAdmin, onClose, onSave,
 
 export default function Teachers() {
   const { user } = useAuth();
+  const [resetTarget, setResetTarget] = useState(null);
+  // إعادة التعيين لمسؤول المركز وحده؛ الخادم يفرض النطاق نفسه.
+  const canReset = user?.role === "CenterAdmin";
   const isPlatformAdmin = ["PlatformAdmin", "Admin"].includes(user?.role);
   const canManageTeachers = isPlatformAdmin || user?.role === "CenterAdmin";
   const canCreateTeacher = canManageTeachers;
@@ -519,6 +523,17 @@ export default function Teachers() {
                           >
                             <Pencil size={17} />
                           </button>
+                          {canReset && teacher.userId && (
+                            <button
+                              type="button"
+                              onClick={() => setResetTarget(teacher)}
+                              aria-label={`إعادة تعيين كلمة مرور ${teacher.name}`}
+                              title="إعادة تعيين كلمة المرور"
+                              className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100"
+                            >
+                              <KeyRound size={17} />
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => removeTeacher(teacher)}
@@ -582,6 +597,14 @@ export default function Teachers() {
           onSave={saveTeacher}
           saving={saving}
           error={actionError}
+        />
+      )}
+
+      {resetTarget && (
+        <ResetPasswordDialog
+          userId={resetTarget.userId}
+          name={resetTarget.name}
+          onClose={() => setResetTarget(null)}
         />
       )}
     </main>

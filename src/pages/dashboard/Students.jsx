@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Eye, GraduationCap, Search, UserPlus, Users } from "lucide-react";
+import { Eye, GraduationCap, KeyRound, Search, UserPlus, Users } from "lucide-react";
 import { getStudents } from "../../api/students";
 import { useAuth } from "../../context/AuthContext";
 import AddStudentModal from "../../components/students/AddStudentModal";
+import ResetPasswordDialog from "../../components/users/ResetPasswordDialog";
 
 function StatCard({ title, value, subtitle, Icon, iconStyle }) {
   return (
@@ -55,9 +56,12 @@ export default function Students() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [addOpen, setAddOpen] = useState(false);
+  const [resetTarget, setResetTarget] = useState(null);
   const { role } = useAuth();
   // الإضافة لمن يدير الحلقة فعلاً؛ الخادم يفرض النطاق نفسه.
   const canAdd = role === "CenterAdmin" || role === "Teacher";
+  // إعادة التعيين لمسؤول المركز وحده؛ الخادم يفرض النطاق نفسه.
+  const canReset = role === "CenterAdmin";
   async function fetchStudents() {
     try {
       const data = await getStudents();
@@ -66,6 +70,7 @@ export default function Students() {
       setStudents(
         studentList.map((student) => ({
           id: student.studentId ?? student.id,
+          userId: student.userId,
           name:
             [student.firstName, student.lastName].filter(Boolean).join(" ") ||
             student.name ||
@@ -252,13 +257,26 @@ export default function Students() {
                   </td>
 
                   <td className="px-5 py-4">
-                    <Link
-                      to={`/students/${student.id}`}
-                      aria-label={`عرض ملف ${student.name}`}
-                      className="inline-flex rounded-lg p-2 text-slate-400 hover:bg-emerald-50 hover:text-emerald-800"
-                    >
-                      <Eye size={18} />
-                    </Link>
+                    <div className="flex items-center gap-1">
+                      <Link
+                        to={`/students/${student.id}`}
+                        aria-label={`عرض ملف ${student.name}`}
+                        className="inline-flex rounded-lg p-2 text-slate-400 hover:bg-emerald-50 hover:text-emerald-800"
+                      >
+                        <Eye size={18} />
+                      </Link>
+                      {canReset && student.userId && (
+                        <button
+                          type="button"
+                          onClick={() => setResetTarget(student)}
+                          title="إعادة تعيين كلمة المرور"
+                          aria-label={`إعادة تعيين كلمة مرور ${student.name}`}
+                          className="inline-flex rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                        >
+                          <KeyRound size={17} />
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -310,6 +328,14 @@ export default function Students() {
       </section>
       {addOpen && (
         <AddStudentModal onClose={() => setAddOpen(false)} onCreated={fetchStudents} />
+      )}
+
+      {resetTarget && (
+        <ResetPasswordDialog
+          userId={resetTarget.userId}
+          name={resetTarget.name}
+          onClose={() => setResetTarget(null)}
+        />
       )}
     </main>
   );
