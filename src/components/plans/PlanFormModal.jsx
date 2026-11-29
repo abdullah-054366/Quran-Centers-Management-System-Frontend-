@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Check, Info, X } from "lucide-react";
 import { addMemorizationPlan, updateMemorizationPlan } from "../../api/plans";
 import { getErrorMessage } from "../../api/axiosClient";
@@ -100,7 +100,7 @@ export default function PlanFormModal({ plan, students = [], onClose, onSaved })
   const [pagesPerSession, setPagesPerSession] = useState(plan ? String(plan.pagesPerSession) : "1");
   const [targetRounds, setTargetRounds] = useState(plan ? String(plan.targetRounds) : "4");
   const [startDate, setStartDate] = useState(existingStart ?? today);
-  const [days, setDays] = useState(plan ? [...(plan.daysOfWeek ?? [])].sort((a, b) => a - b) : [0, 2, 4]);
+  const [pickedDays, setPickedDays] = useState(plan ? [...(plan.daysOfWeek ?? [])].sort((a, b) => a - b) : [0, 2, 4]);
   // المعلّم غيّر الأيام يدوياً: لا نكتب فوق اختياره عند تبديل الطالب.
   const [daysTouched, setDaysTouched] = useState(false);
   const [mode, setMode] = useState(plan ? (existingEnd ? "monthly" : "open") : "monthly");
@@ -115,14 +115,16 @@ export default function PlanFormModal({ plan, students = [], onClose, onSaved })
 
   // آخر يوم في المدّة: نهاية الشهر الذي تبدأ فيه، أو الذي بعده.
   const selected = students.find((student) => String(student.studentId) === studentId);
-  const halaqaDays = parseDayList(selected?.halaqaDays);
+  // المفتاح نص لا مصفوفة: مرجع ثابت ما لم تتغيّر حلقة الطالب فعلاً.
+  const halaqaDaysText = selected?.halaqaDays ?? "";
+  const halaqaDays = useMemo(() => parseDayList(halaqaDaysText), [halaqaDaysText]);
 
-  // خطة جديدة: ابدأ بأيام حلقة الطالب لا بافتراض ثابت، فالجلسة لا تنعقد
-  // في يوم لا تجتمع فيه الحلقة أصلاً.
-  useEffect(() => {
-    if (plan || daysTouched || halaqaDays.length === 0) return;
-    setDays(halaqaDays);
-  }, [plan, daysTouched, studentId]);
+  // خطة جديدة: الأيام المعروضة هي أيام حلقة الطالب حتى يغيّرها المعلّم.
+  // اشتقاق لا مزامنة: لا أثر يكتب فوق الحالة، فيتبع تبديلُ الطالب الحلقةَ تلقائياً.
+  const days = useMemo(
+    () => (!plan && !daysTouched && halaqaDays.length > 0 ? halaqaDays : pickedDays),
+    [plan, daysTouched, halaqaDays, pickedDays],
+  );
 
   const outsideHalaqa = halaqaDays.length > 0 ? days.filter((day) => !halaqaDays.includes(day)) : [];
 
@@ -178,7 +180,11 @@ export default function PlanFormModal({ plan, students = [], onClose, onSaved })
   }, [fromSurah, toSurah, pagesPerSession, targetRounds, isReview]);
 
   function toggleDay(index) {
-    setDays((cur) => (cur.includes(index) ? cur.filter((d) => d !== index) : [...cur, index].sort((a, b) => a - b)));
+    const next = new Set(days);
+    if (next.has(index)) next.delete(index);
+    else next.add(index);
+    setDaysTouched(true);
+    setPickedDays(WEEKDAYS.map((_, day) => day).filter((day) => next.has(day)));
   }
 
   function changeType(value) {
@@ -388,7 +394,7 @@ export default function PlanFormModal({ plan, students = [], onClose, onSaved })
                     <button
                       key={day}
                       type="button"
-                      onClick={() => { setDaysTouched(true); toggleDay(index); }}
+                      onClick={() => toggleDay(index)}
                       aria-pressed={active}
                       className={`rounded-full border-[1.5px] px-4 py-2 text-sm font-semibold transition ${
                         active ? "border-emerald-800 bg-emerald-800 text-white" : "border-slate-200 bg-white text-slate-500"

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Award, Medal, Trophy } from "lucide-react";
+import { Medal, Trophy } from "lucide-react";
 import { getLeaderboard } from "../api/leaderboard";
 import { apiErrorMessage } from "../lib/apiError";
 
@@ -9,26 +9,34 @@ const PERIODS = [
   { id: "lastMonth", label: "الشهر الماضي" },
 ];
 
-// الثلاثة الأوائل لهم أيقونة؛ الرابع والخامس رقم عادي حتى لا يفقد التمييز معناه.
-const RANKS = [
-  { icon: Trophy, tone: "bg-amber-50 text-amber-700" },
-  { icon: Medal, tone: "bg-slate-100 text-slate-600" },
-  { icon: Award, tone: "bg-orange-50 text-orange-700" },
+// أوسمة للثلاثة الأوائل؛ الرابع والخامس رقم عادي حتى لا يفقد الوسام معناه.
+const MEDALS = [
+  { name: "ذهبي", disc: "bg-gradient-to-b from-amber-200 to-amber-400 text-amber-900 ring-amber-300" },
+  { name: "فضي", disc: "bg-gradient-to-b from-slate-100 to-slate-300 text-slate-700 ring-slate-300" },
+  { name: "برونزي", disc: "bg-gradient-to-b from-orange-200 to-orange-400 text-orange-900 ring-orange-300" },
 ];
 
+const ORDINALS = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس"];
+
 function Row({ entry }) {
-  const badge = RANKS[entry.rank - 1];
-  const Icon = badge?.icon;
+  const medal = MEDALS[entry.rank - 1];
+  const place = ORDINALS[entry.rank - 1] ?? entry.rank;
 
   return (
     <li className="flex items-center gap-3 py-2.5">
-      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl text-sm font-extrabold ${badge?.tone ?? "bg-slate-50 text-slate-400"}`}>
-        {Icon ? <Icon size={16} /> : entry.rank}
+      <span
+        title={medal ? `المركز ${place} · وسام ${medal.name}` : `المركز ${place}`}
+        className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-extrabold ${
+          medal ? `${medal.disc} ring-2 ring-inset shadow-sm` : "bg-slate-50 text-slate-400"
+        }`}
+      >
+        {medal ? <Medal size={17} /> : entry.rank}
       </span>
 
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-bold text-slate-800">{entry.name}</p>
         <p className="text-xs text-slate-500">
+          {medal ? `وسام ${medal.name} · ` : ""}
           {entry.pages > 0 ? `${entry.pages} صفحة` : "بلا تسميع"}
           {entry.sessionDays > 0 ? ` · حضر ${entry.attendedDays} من ${entry.sessionDays}` : ""}
         </p>
