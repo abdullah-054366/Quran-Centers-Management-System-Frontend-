@@ -5,7 +5,7 @@ import { getErrorMessage } from "../../api/axiosClient";
 import { amountLabel, estimateBoundedPlan, spanEndKey, WEEKDAYS } from "../../lib/planSchedule";
 import { LINES_PER_PAGE } from "../../lib/quranLines";
 import Segmented from "./Segmented";
-import { calculator, formatDate, riyadhToday, SURAHS } from "./planUi";
+import { calculator, formatDate, riyadhToday, surahName, SURAHS } from "./planUi";
 
 const TYPES = [
   { value: "memorization", label: "خطة حفظ" },
@@ -25,6 +25,10 @@ const MONTH_SPANS = [
 ];
 
 // داخل المدّة: إمّا يُشتقّ المقدار منها، أو يُثبّت فتُقفل الخطة بانتهائها على ما أُنجز.
+// القائمة معروضة من آخر المصحف: أغلب الحلقات تبدأ من الناس. القيم أرقام السور
+// وقيد «البداية تسبق النهاية» باقٍ كما هو، فالترتيب عرضٌ لا دلالة.
+const SURAHS_DESC = [...SURAHS].reverse();
+
 const AMOUNT_MODES = [
   { value: "derived", label: "محسوب من المدّة" },
   { value: "fixed", label: "مقدار ثابت" },
@@ -106,6 +110,7 @@ export default function PlanFormModal({ plan, students = [], onClose, onSaved })
   const [mode, setMode] = useState(plan ? (existingEnd ? "monthly" : "open") : "monthly");
   const [months, setMonths] = useState(existingEnd ? String(monthSpan(existingStart, existingEnd)) : "1");
   const [amountMode, setAmountMode] = useState(plan ? (plan.deriveAmount ? "derived" : "fixed") : "derived");
+  const [descending, setDescending] = useState(plan ? Boolean(plan.isDescending) : true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -224,6 +229,7 @@ export default function PlanFormModal({ plan, students = [], onClose, onSaved })
       startDate,
       endDate: isMonthly ? endDate : null,
       deriveAmount: isDerived,
+      isDescending: descending,
       daysOfWeek: days,
     };
 
@@ -313,19 +319,32 @@ export default function PlanFormModal({ plan, students = [], onClose, onSaved })
                   }}
                   className={inputClass}
                 >
-                  {SURAHS.map((s) => (
+                  {SURAHS_DESC.map((s) => (
                     <option key={s.id} value={s.id}>{s.id}. {s.name}</option>
                   ))}
                 </select>
               </Field>
               <Field id="to-surah" label="إلى سورة">
                 <select id="to-surah" value={toSurah} onChange={(event) => setToSurah(event.target.value)} className={inputClass}>
-                  {SURAHS.map((s) => (
+                  {SURAHS_DESC.map((s) => (
                     <option key={s.id} value={s.id} disabled={s.id < Number(fromSurah)}>{s.id}. {s.name}</option>
                   ))}
                 </select>
               </Field>
             </div>
+            <Segmented
+              label="اتجاه الحفظ"
+              size="sm"
+              value={descending ? "desc" : "asc"}
+              onChange={(value) => setDescending(value === "desc")}
+              options={[
+                { value: "desc", label: `يبدأ من ${surahName(toSurah)}` },
+                { value: "asc", label: `يبدأ من ${surahName(fromSurah)}` },
+              ]}
+            />
+            <p className="text-xs text-slate-500">
+              النطاق يبقى بترتيب المصحف؛ الاتجاه يحدّد من أين يبدأ الطالب وكيف تُحسب نسبة إنجازه.
+            </p>
           </Section>
 
           <Section title="مدّة الخطة">

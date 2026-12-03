@@ -51,6 +51,22 @@ const formatDate = (date) =>
     .format(new Date(`${date}T00:00:00Z`));
 
 // مقدار القراءة الفعلي بالأسطر والصفحات (15 سطراً للصفحة) من بيانات المصحف.
+// طرفا القراءة كما أدخلهما المعلّم → مرتّبين بترتيب المصحف.
+// فمن قال «من الناس إلى الفلق» قصد المدى نفسه الذي يقصده من قال العكس.
+const orderRange = (fromSurah, fromAyah, toSurah, toAyah) => {
+  const a = { surah: Number(fromSurah), ayah: Number(fromAyah) };
+  const b = { surah: Number(toSurah), ayah: Number(toAyah) };
+  const flip = b.surah < a.surah || (b.surah === a.surah && b.ayah < a.ayah);
+  return flip ? { start: b, end: a } : { start: a, end: b };
+};
+
+// أغلب الحلقات تحفظ من الناس صعوداً، فالقائمة تبدأ من آخر المصحف افتراضاً.
+// الترتيب عرضٌ لا دلالة: الطرفان يُرتّبان قبل كل حساب وقبل الحفظ.
+const SURAH_ORDERS = [
+  { value: "desc", label: "من الناس" },
+  { value: "asc", label: "من الفاتحة" },
+];
+
 function getReading(startSurahId, startAyah, endSurahId, endAyah) {
   if (!startSurahId || !startAyah || !endSurahId || !endAyah) return null;
   try {
@@ -249,6 +265,7 @@ export default function MemorizationReview() {
   const [studentId, setStudentId] = useState("");
   const [recordType, setRecordType] = useState("حفظ");
   const [date, setDate] = useState(today);
+  const [surahOrder, setSurahOrder] = useState("desc");
   const [fromSurah, setFromSurah] = useState("");
   const [fromAyah, setFromAyah] = useState("");
   const [toSurah, setToSurah] = useState("");
@@ -351,10 +368,13 @@ export default function MemorizationReview() {
     return { sessionId, rows: rows.filter((row) => row.sessionId === sessionId) };
   }, [dayRecords, studentId, recordType]);
 
-  const sameSurah = fromSurah !== "" && fromSurah === toSurah;
-  const reading = getReading(fromSurah, fromAyah, toSurah, toAyah);
-  const rangeComplete = fromSurah && fromAyah && toSurah && toAyah;
-  const backwards = rangeComplete && !reading;
+  const rangeComplete = Boolean(fromSurah && fromAyah && toSurah && toAyah);
+  const ordered = rangeComplete ? orderRange(fromSurah, fromAyah, toSurah, toAyah) : null;
+  const reading = ordered
+    ? getReading(ordered.start.surah, ordered.start.ayah, ordered.end.surah, ordered.end.ayah)
+    : null;
+  // قائمة معروضة بالترتيب المختار؛ القيم أرقام السور فلا يتغيّر المعنى.
+  const surahList = surahOrder === "asc" ? surahs : [...surahs].reverse();
   const fromMeta = surahs[Number(fromSurah) - 1];
   const selectedStudent = students.find((s) => s.id === Number(studentId));
   const recordedStudents = useMemo(() => recordedOn(dayRecords), [dayRecords]);
@@ -362,15 +382,10 @@ export default function MemorizationReview() {
   function onFromSurah(value) {
     setFromSurah(value);
     setFromAyah(value ? "1" : "");
-    if (!toSurah || Number(toSurah) < Number(value)) {
+    if (!toSurah) {
       setToSurah(value);
       setToAyah("");
     }
-  }
-
-  function onFromAyah(value) {
-    setFromAyah(value);
-    if (sameSurah && toAyah && Number(toAyah) < Number(value)) setToAyah("");
   }
 
   function fillWholeSurah() {
@@ -430,12 +445,12 @@ export default function MemorizationReview() {
       );
     }
     if (!rangeComplete) return setError("حدد بداية القراءة ونهايتها (السورة والآية).");
-    if (!reading) return setError("نهاية القراءة قبل بدايتها. تحقق من السورة والآيات.");
+    if (!reading) return setError("مدى القراءة غير صالح. تحقق من السورة والآيات.");
     if (!selectedStudent) return setError("الطالب المحدد غير موجود ضمن طلاب حلقاتك النشطة.");
 
     // سجل لكل سورة: الأولى من الآية المختارة، والأخيرة حتى الآية المختارة، وما بينهما كاملة.
-    const firstId = Number(fromSurah);
-    const lastId = Number(toSurah);
+    const firstId = ordered.start.surah;
+    const lastId = ordered.end.surah;
     if (!sessionIdRef.current) sessionIdRef.current = newSessionId();
     const sessionId = sessionIdRef.current;
     const records = surahs
@@ -444,8 +459,8 @@ export default function MemorizationReview() {
         studentId: selectedStudent.id,
         type: RECORD_TYPE[recordType],
         surahNumber: s.id,
-        fromAyah: s.id === firstId ? Number(fromAyah) : 1,
-        toAyah: s.id === lastId ? Number(toAyah) : s.ayahs,
+        fromAyah: s.id === firstId ? ordered.start.ayah : 1,
+        toAyah: s.id === lastId ? ordered.end.ayah : s.ayahs,
         recordDate: date,
         sessionId,
         notes: [`التقييم: ${grade}`, notes.trim()].filter(Boolean).join(" — ") || null,
@@ -531,14 +546,14 @@ export default function MemorizationReview() {
               من سورة
               <select value={fromSurah} onChange={(e) => onFromSurah(e.target.value)} className={`${selectClass} mt-1.5`}>
                 <option value="">السورة</option>
-                {surahs.map((s) => (
+                {surahList.map((s) => (
                   <option key={s.id} value={s.id}>{s.id}. {s.name}</option>
                 ))}
               </select>
             </label>
             <label className="text-sm font-semibold text-slate-600">
               الآية
-              <select value={fromAyah} disabled={!fromSurah} onChange={(e) => onFromAyah(e.target.value)} className={`${selectClass} mt-1.5`}>
+              <select value={fromAyah} disabled={!fromSurah} onChange={(e) => setFromAyah(e.target.value)} className={`${selectClass} mt-1.5`}>
                 <option value="">—</option>
                 {fromMeta && Array.from({ length: fromMeta.ayahs }, (_, i) => i + 1).map((n) => (
                   <option key={n} value={n}>{n}</option>
@@ -556,8 +571,8 @@ export default function MemorizationReview() {
                 className={`${selectClass} mt-1.5`}
               >
                 <option value="">السورة</option>
-                {surahs.map((s) => (
-                  <option key={s.id} value={s.id} disabled={s.id < (Number(fromSurah) || 1)}>{s.id}. {s.name}</option>
+                {surahList.map((s) => (
+                  <option key={s.id} value={s.id}>{s.id}. {s.name}</option>
                 ))}
               </select>
             </label>
@@ -567,7 +582,7 @@ export default function MemorizationReview() {
                 <option value="">—</option>
                 {toSurah &&
                   Array.from({ length: surahs[Number(toSurah) - 1].ayahs }, (_, i) => i + 1).map((n) => (
-                    <option key={n} value={n} disabled={sameSurah && n < (Number(fromAyah) || 1)}>{n}</option>
+                    <option key={n} value={n}>{n}</option>
                   ))}
               </select>
             </label>
@@ -581,7 +596,23 @@ export default function MemorizationReview() {
             >
               السورة كاملة
             </button>
-            {backwards && <span className="flex-1 truncate text-left text-sm text-rose-700">نهاية القراءة قبل بدايتها</span>}
+            <div className="flex-1" />
+            <div role="radiogroup" aria-label="ترتيب قائمة السور" className="flex gap-1 rounded-xl bg-slate-100 p-1">
+              {SURAH_ORDERS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={surahOrder === option.value}
+                  onClick={() => setSurahOrder(option.value)}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                    surahOrder === option.value ? "bg-white text-emerald-800 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
           </div>
         </section>
 
