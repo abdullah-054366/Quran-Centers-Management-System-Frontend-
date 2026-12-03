@@ -47,6 +47,15 @@ export default function ReportsPage() {
   const range = useMemo(() => periodRange(period, anchor, calendar), [period, anchor, calendar]);
   const label = useMemo(() => periodLabel(period, range, calendar), [period, range, calendar]);
   const isCenter = scope === CENTER_SCOPE;
+  // معلّم بحلقة واحدة لا يملك ما يختار، فالقائمة تُخفى ويُختار نطاقه وحده.
+  const scopeOptions = useMemo(
+    () => [
+      ...(isCenterAdmin ? [{ value: CENTER_SCOPE, label: "المركز كاملاً (كل الحلقات)" }] : []),
+      ...halaqat.map((halaqa) => ({ value: String(halaqa.halaqaId), label: halaqa.halaqaName })),
+    ],
+    [isCenterAdmin, halaqat],
+  );
+  const onlyScope = scopeOptions.length === 1 ? scopeOptions[0] : null;
 
   useEffect(() => {
     getPlatformSettings()
@@ -126,19 +135,21 @@ export default function ReportsPage() {
 
       <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm print:hidden sm:p-5">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto]">
-          <label className="block text-sm font-semibold text-slate-700">
-            النطاق
-            <select
-              value={scope}
-              onChange={(event) => { setScope(event.target.value); setReport(null); }}
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-700"
-            >
-              {isCenterAdmin && <option value={CENTER_SCOPE}>المركز كاملاً (كل الحلقات)</option>}
-              {halaqat.map((halaqa) => (
-                <option key={halaqa.halaqaId} value={halaqa.halaqaId}>{halaqa.halaqaName}</option>
-              ))}
-            </select>
-          </label>
+          {onlyScope ? null : (
+            <label className="block text-sm font-semibold text-slate-700">
+              النطاق
+              <select
+                aria-label="النطاق"
+                value={scope}
+                onChange={(event) => { setScope(event.target.value); setReport(null); }}
+                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-700"
+              >
+                {scopeOptions.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </label>
+          )}
 
           <div className="text-sm font-semibold text-slate-700">
             الفترة

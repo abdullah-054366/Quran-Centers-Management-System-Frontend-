@@ -109,9 +109,7 @@ function App() {
           <Route
             path="/groups"
             element={
-              <RequireRole
-                allowedRoles={["CenterAdmin", "Teacher"]}
-              >
+              <RequireRole allowedRoles={["CenterAdmin"]}>
                 <HalaqatPage />
               </RequireRole>
             }

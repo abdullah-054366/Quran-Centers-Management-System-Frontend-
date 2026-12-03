@@ -283,6 +283,8 @@ export default function MemorizationReview() {
   const sessionIdRef = useRef(null);
   // جلسة قائمة يجري تعديلها: نرسل معرّفها نفسه فيستبدل الخادم صفوفها.
   const [editingSessionId, setEditingSessionId] = useState(null);
+  // حضور اليوم المختار: حاضر أو متأخر وحده يسمح بالتسميع.
+  const [presentIds, setPresentIds] = useState(() => new Set());
   const [absentIds, setAbsentIds] = useState(() => new Set());
 
   useEffect(() => {
@@ -299,8 +301,8 @@ export default function MemorizationReview() {
     };
   }, []);
 
-  // الغائبون والمستأذنون في هذا اليوم: الخادم يرفض التسميع لهم، فنمنعه هنا
-  // بسبب ظاهر بدل أن يصطدم المعلّم برسالة بعد ملء النموذج كاملاً.
+  // الخادم يشترط حضوراً مسجَّلاً (حاضر أو متأخر) قبل الحفظ والمراجعة، فنُظهر
+  // السبب هنا بدل أن يصطدم المعلّم برسالة بعد ملء النموذج كاملاً.
   useEffect(() => {
     if (!date) return undefined;
     let alive = true;
@@ -308,11 +310,19 @@ export default function MemorizationReview() {
       .then((data) => {
         if (!alive) return;
         const rows = Array.isArray(data) ? data : data?.data ?? [];
+        setPresentIds(new Set(
+          rows.filter((row) => row.status === 1 || row.status === 3).map((row) => row.studentId),
+        ));
         setAbsentIds(new Set(
           rows.filter((row) => row.status === 2 || row.status === 4).map((row) => row.studentId),
         ));
       })
-      .catch(() => alive && setAbsentIds(new Set()));
+      .catch(() => {
+        if (!alive) return;
+        // تعذّر جلب الحضور: لا نمنع المعلّم بناءً على جهلنا، والخادم يحكم.
+        setPresentIds(new Set());
+        setAbsentIds(new Set());
+      });
     return () => {
       alive = false;
     };
@@ -437,6 +447,13 @@ export default function MemorizationReview() {
     setError("");
     setSuccess("");
     if (!studentId) return setError("اختر الطالب.");
+    // قد يُختار الطالب ثم يُغيّر التاريخ، فيبقى الاختيار وقد صار ممنوعاً.
+    if (absentIds.has(Number(studentId))) {
+      return setError("الطالب غائب أو مستأذن في هذا اليوم. صحّح الحضور أولاً إن كان حاضراً.");
+    }
+    if (!presentIds.has(Number(studentId))) {
+      return setError("لم يُسجَّل حضور الطالب في هذا اليوم. سجّل الحضور أولاً.");
+    }
     if (limitReached && !editing) {
       return setError(
         recordType === "حفظ"
@@ -528,10 +545,18 @@ export default function MemorizationReview() {
           >
             <option value="">اختر الطالب</option>
             {students.map((student) => (
-              <option key={student.id} value={student.id} disabled={absentIds.has(student.id)}>
+              <option
+                key={student.id}
+                value={student.id}
+                disabled={absentIds.has(student.id) || !presentIds.has(student.id)}
+              >
                 {student.name}
                 {student.group ? ` — ${student.group}` : ""}
-                {absentIds.has(student.id) ? " (غائب)" : ""}
+                {absentIds.has(student.id)
+                  ? " (غائب أو مستأذن)"
+                  : presentIds.has(student.id)
+                    ? ""
+                    : " (لم يُسجَّل حضوره)"}
               </option>
             ))}
           </select>

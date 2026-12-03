@@ -44,11 +44,42 @@ function planState({ plan, view }) {
   return { plan, totals: t, todayRow, next, missed, closed, late, key, needsFollowUp: closed || late };
 }
 
-function StatCell({ label, value }) {
+const RING_CIRCUMFERENCE = 2 * Math.PI * 38;
+
+/** حلقة نسبة الإنجاز. الرقم في وسطها، فلا يحتاج القارئ أن يقدّر القوس. */
+function ProgressRing({ percent }) {
+  const safe = Math.max(0, Math.min(100, Number(percent) || 0));
   return (
-    <div className="flex flex-1 flex-col items-center gap-0.5 px-2">
-      <span className="text-lg font-extrabold text-white sm:text-xl">{value}</span>
-      <span className="truncate text-xs text-emerald-100">{label}</span>
+    <div className="relative h-24 w-24 shrink-0">
+      <svg viewBox="0 0 92 92" className="h-24 w-24" role="img" aria-label={`متوسّط الإنجاز ${safe} في المئة`}>
+        <circle cx="46" cy="46" r="38" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="9" />
+        <circle
+          cx="46"
+          cy="46"
+          r="38"
+          fill="none"
+          stroke="#A7F3D0"
+          strokeWidth="9"
+          strokeLinecap="round"
+          strokeDasharray={RING_CIRCUMFERENCE}
+          strokeDashoffset={RING_CIRCUMFERENCE * (1 - safe / 100)}
+          transform="rotate(-90 46 46)"
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-2xl font-extrabold leading-7 text-white">{safe}٪</span>
+        <span className="text-[10px] text-emerald-100">الإنجاز</span>
+      </div>
+    </div>
+  );
+}
+
+/** رقم ثانوي في مربّع شبه شفاف؛ accent للرقم الذي يستدعي عملاً. */
+function StatTile({ label, value, accent = false }) {
+  return (
+    <div className="min-w-0 flex-1 rounded-xl bg-white/15 px-3 py-2">
+      <span className={`block text-lg font-extrabold ${accent ? "text-amber-100" : "text-white"}`}>{value}</span>
+      <span className="block truncate text-[11px] text-emerald-100">{label}</span>
     </div>
   );
 }
@@ -249,30 +280,33 @@ export default function Plans() {
   return (
     <main dir="rtl" className="mx-auto max-w-6xl space-y-5">
       <section className="leaf-pattern rounded-3xl bg-emerald-800 p-5 text-white shadow-sm sm:p-6">
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-extrabold">{isStudent ? "خططي للحفظ والمراجعة" : "خطط الحفظ والمراجعة"}</h1>
-            <p className="mt-1 text-sm text-emerald-100">
-              {summary.plans} خطة لـ {summary.students} {summary.students === 1 ? "طالب" : "طالباً"}
-            </p>
-          </div>
-          {canCreate && (
-            <button
-              type="button"
-              onClick={() => setFormOpen(true)}
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-white/35 bg-white/15 px-4 text-sm font-bold text-white hover:bg-white/25"
-            >
-              <Plus size={17} /> خطة
-            </button>
-          )}
-        </div>
+        <div className="flex items-center gap-5">
+          <ProgressRing percent={summary.average} />
 
-        <div className="mt-4 flex items-center rounded-2xl bg-white/15 py-3">
-          <StatCell label="تحتاج متابعة" value={summary.followUp} />
-          <span className="h-7 w-px bg-white/30" />
-          <StatCell label="مطلوب اليوم" value={summary.dueToday} />
-          <span className="h-7 w-px bg-white/30" />
-          <StatCell label="متوسّط الإنجاز" value={`${summary.average}٪`} />
+          <div className="min-w-0 flex-1 space-y-2.5">
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <h1 className="text-xl font-extrabold sm:text-2xl">{isStudent ? "خططي للحفظ والمراجعة" : "خطط الحفظ والمراجعة"}</h1>
+                <p className="mt-0.5 text-xs text-emerald-100 sm:text-sm">
+                  {summary.plans} خطة لـ {summary.students} {summary.students === 1 ? "طالب" : "طالباً"}
+                </p>
+              </div>
+              {canCreate && (
+                <button
+                  type="button"
+                  onClick={() => setFormOpen(true)}
+                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-white px-4 text-sm font-bold text-emerald-800 hover:bg-emerald-50"
+                >
+                  <Plus size={17} /> خطة
+                </button>
+              )}
+            </div>
+
+            <div className="flex gap-2">
+              <StatTile label="مطلوب اليوم" value={summary.dueToday} />
+              <StatTile label="تحتاج متابعة" value={summary.followUp} accent={summary.followUp > 0} />
+            </div>
+          </div>
         </div>
       </section>
 

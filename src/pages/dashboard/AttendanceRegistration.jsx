@@ -425,29 +425,31 @@ export default function AttendanceRegistration() {
         </label>
       </header>
 
-      {/* الحلقة */}
-      <label className="relative flex overflow-hidden items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-sm focus-within:border-emerald-700">
-        <Users size={19} className="text-emerald-800" />
-        <span className="min-w-0 flex-1 truncate font-bold text-slate-800">
-          {halaqa?.halaqaName ?? (loadingOptions ? "جارٍ تحميل الحلقات…" : halaqas.length ? "اختر الحلقة" : "لا توجد حلقات")}
-          {halaqa && students.length ? <span className="text-xs font-medium text-slate-500">  · {students.length} طالباً</span> : null}
-        </span>
-        <ChevronDown size={18} className="text-slate-400" />
-        <select
-          aria-label="الحلقة"
-          value={halaqaId}
-          disabled={loadingOptions || !halaqas.length}
-          onChange={(event) => changeHalaqa(event.target.value)}
-          className="absolute inset-0 h-full w-full min-w-0 cursor-pointer appearance-none opacity-0 disabled:cursor-not-allowed"
-        >
-          {halaqas.map((h) => (
-            <option key={h.halaqaId} value={h.halaqaId}>
-              {h.halaqaName}
-              {h.centerName ? ` — ${h.centerName}` : ""}
-            </option>
-          ))}
-        </select>
-      </label>
+      {/* الحلقة: تظهر الخانة حين يوجد ما يُختار فقط */}
+      {halaqas.length > 1 && (
+        <div className="relative flex overflow-hidden items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-3 shadow-sm focus-within:border-emerald-700">
+          <Users size={19} className="text-emerald-800" />
+          <span className="min-w-0 flex-1 truncate font-bold text-slate-800">
+            {halaqa?.halaqaName ?? "اختر الحلقة"}
+            {halaqa && students.length ? <span className="text-xs font-medium text-slate-500">  · {students.length} طالباً</span> : null}
+          </span>
+          <ChevronDown size={18} className="text-slate-400" />
+          <select
+            aria-label="الحلقة"
+            value={halaqaId}
+            disabled={loadingOptions}
+            onChange={(event) => changeHalaqa(event.target.value)}
+            className="absolute inset-0 h-full w-full min-w-0 cursor-pointer appearance-none opacity-0 disabled:cursor-not-allowed"
+          >
+            {halaqas.map((h) => (
+              <option key={h.halaqaId} value={h.halaqaId}>
+                {h.halaqaName}
+                {h.centerName ? ` — ${h.centerName}` : ""}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {students.length > 0 && (
         <>
