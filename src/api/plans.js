@@ -22,9 +22,14 @@ export const addMemorizationPlan = async (plan) => {
   }
 };
 
-export const updateMemorizationPlanStatus = async (planId, isActive) => {
+export const extendMemorizationPlan = async (planId, months) => {
+  const response = await api.put(`${PLANS_ENDPOINT}/${planId}/extend`, { months });
+  return response.data;
+};
+
+export const updateMemorizationPlanStatus = async (planId, isActive, reason) => {
   try {
-    const response = await api.put(`${PLANS_ENDPOINT}/${planId}/status`, { isActive });
+    const response = await api.put(`${PLANS_ENDPOINT}/${planId}/status`, { isActive, reason: reason ?? null });
     return response.data;
   } catch (error) {
     console.error("Error updating memorization plan:", error);

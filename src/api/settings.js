@@ -58,3 +58,7 @@ export const downloadBackup = async () => {
 export const getPlatformSettings = async () => (await api.get("/Settings/platform")).data;
 export const updatePlatformSettings = async (payload) =>
   (await api.put("/Settings/platform", payload)).data;
+
+// محو كل بيانات المنصّة. لا رجعة فيه؛ الخادم يطلب عبارة التأكيد وكلمة المرور.
+export const wipeAllData = async (confirm, password) =>
+  (await api.post("/Maintenance/wipe", { confirm, password })).data;

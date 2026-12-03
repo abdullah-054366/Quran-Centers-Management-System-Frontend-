@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, CalendarCheck, CalendarDays, ClipboardList, GraduationCap } from "lucide-react";
+import { BookOpen, CalendarDays, ClipboardList, GraduationCap } from "lucide-react";
 import { Link } from "react-router";
 import { getSurahMeta } from "quran-meta/hafs";
 import { getAttendance } from "../../api/attendance";
@@ -15,11 +15,20 @@ import { formatAmount, mergeSessionRecords, normalizeRecord } from "../../lib/st
 const calculator = createLineCalculator(ayahLines);
 
 const attendanceStatuses = [
-  { id: 1, label: "حضور", color: "bg-emerald-50 text-emerald-800" },
-  { id: 2, label: "غياب", color: "bg-rose-50 text-rose-700" },
-  { id: 3, label: "تأخر", color: "bg-amber-50 text-amber-700" },
-  { id: 4, label: "استئذان", color: "bg-sky-50 text-sky-700" },
+  { id: 1, label: "حضور" },
+  { id: 2, label: "غياب" },
+  { id: 3, label: "تأخر" },
+  { id: 4, label: "استئذان" },
 ];
+
+function StatTile({ label, value, accent = false }) {
+  return (
+    <div className="min-w-0 flex-1 rounded-xl bg-white/15 px-3 py-2">
+      <span className={`block text-lg font-extrabold ${accent ? "text-amber-100" : "text-white"}`}>{value}</span>
+      <span className="block truncate text-[11px] text-emerald-100">{label}</span>
+    </div>
+  );
+}
 
 function formatDate(value) {
   if (!value) return "غير متوفر";
@@ -71,19 +80,6 @@ function getRecordDetails(record) {
   };
 }
 
-function SummaryCard({ label, value, Icon, color }) {
-  return (
-    <article className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-      <span className={`grid h-10 w-10 place-items-center rounded-xl ${color}`}>
-        <Icon size={19} />
-      </span>
-      <div>
-        <p className="text-xs text-slate-400">{label}</p>
-        <p className="mt-1 font-bold text-slate-800">{value}</p>
-      </div>
-    </article>
-  );
-}
 
 export default function StudentHome() {
   const { user } = useAuth();
@@ -137,6 +133,7 @@ export default function StudentHome() {
     }, {});
   }, [attendance]);
 
+  // نسبة الحضور: حاضر ومتأخر من كل يوم سُجّل. المتأخر حاضر جاء متأخراً.
   const lastAbsence = useMemo(
     () =>
       attendance
@@ -174,25 +171,23 @@ export default function StudentHome() {
   return (
     <main dir="rtl" className="mx-auto max-w-6xl space-y-6 p-4 text-slate-800 md:p-8">
       <section className="rounded-3xl bg-gradient-to-l from-emerald-900 to-teal-700 p-6 text-white">
-        <p className="text-sm text-emerald-100">ملفك التعليمي</p>
-        <h1 className="mt-2 text-2xl font-extrabold">
-          أهلاً {studentName || "بك"} 🌟
-        </h1>
-        <p className="mt-2 text-sm text-emerald-50/80">
-          هنا تجد سجلات الحفظ والمراجعة والحضور المسجلة في النظام.
-        </p>
-      </section>
-
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {attendanceStatuses.map((status) => (
-          <SummaryCard
-            key={status.id}
-            label={status.label}
-            value={attendanceCounts[status.id] || 0}
-            Icon={CalendarCheck}
-            color={status.color}
-          />
-        ))}
+        <h1 className="sr-only">ملف {studentName || "الطالب"} التعليمي</h1>
+        <div className="flex items-center gap-5">
+          <div className="min-w-0 flex-1 space-y-2">
+            {[attendanceStatuses.slice(0, 2), attendanceStatuses.slice(2)].map((row, index) => (
+              <div key={index} className="flex gap-2">
+                {row.map((status) => (
+                  <StatTile
+                    key={status.id}
+                    label={status.label}
+                    value={attendanceCounts[status.id] || 0}
+                    accent={status.id === 2 && (attendanceCounts[2] || 0) > 0}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
       </section>
 
       {plans.length > 0 && (

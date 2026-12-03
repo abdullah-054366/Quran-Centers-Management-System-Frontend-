@@ -11,6 +11,7 @@ import {
   MemoryStick,
   Timer,
   KeyRound,
+  AlertTriangle,
   LogOut,
   Moon,
   Palette,
@@ -35,6 +36,7 @@ import {
   setSelfRegistration,
   updateCenterSettings,
   updateProfile,
+  wipeAllData,
 } from "../api/settings";
 import { applyAppearance, loadAppearance, saveAppearance } from "../lib/appearance";
 import { ErrorNote, fieldClass, ghostBtn, primaryBtn, dangerBtn, formatDateTime } from "../components/AdminUi";
@@ -960,7 +962,117 @@ function SystemTab() {
       <CalendarCard />
 
       <BackupCard />
+
+      <WipeCard />
     </div>
+  );
+}
+
+const WIPE_PHRASE = "محو كل البيانات";
+
+/** محو كل بيانات المنصّة. ثلاثة حرّاس: العبارة، وكلمة المرور، وتأكيد أخير. */
+function WipeCard() {
+  const [open, setOpen] = useState(false);
+  const [phrase, setPhrase] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState(null);
+
+  const ready = phrase.trim() === WIPE_PHRASE && password.length > 0;
+
+  const close = () => {
+    setOpen(false);
+    setPhrase("");
+    setPassword("");
+    setError("");
+  };
+
+  const run = async () => {
+    if (!ready || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const data = await wipeAllData(phrase.trim(), password);
+      setResult(data);
+      close();
+    } catch (e) {
+      setError(getErrorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card
+      title="محو بيانات المنصّة"
+      hint="يحذف المراكز والحلقات والطلاب والمدرسين والحضور والتسميع والخطط وكل الحسابات عدا حسابك. لا رجعة فيه."
+    >
+      <div className="space-y-3">
+        <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+          <AlertTriangle size={18} className="mt-0.5 shrink-0" />
+          <p>
+            نزّل نسخة احتياطية أولاً من البطاقة أعلاه. بعد المحو لا يُسترجع شيء إلا منها.
+          </p>
+        </div>
+
+        {result ? (
+          <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
+            مُحي: {result.centers} مركزاً، {result.halaqat} حلقة، {result.students} طالباً،{" "}
+            {result.teachers} مدرساً، {result.attendanceRecords} سجل حضور، {result.memorizationRecords} سجل تسميع،{" "}
+            {result.plans} خطة، {result.usersDeleted} حساباً.
+          </p>
+        ) : null}
+
+        <button type="button" onClick={() => setOpen(true)} className={`${dangerBtn} inline-flex items-center gap-2`}>
+          <AlertTriangle size={16} />
+          محو كل البيانات
+        </button>
+      </div>
+
+      {open ? (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/50 p-4" role="dialog" aria-modal="true" aria-label="تأكيد المحو">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+            <h2 className="text-lg font-extrabold text-rose-700">محو كل البيانات</h2>
+            <p className="mt-2 text-sm text-slate-600">
+              سيبقى حسابك وحده، ومعه الأدوار وإعدادات المنصّة وسجل التدقيق. كل ما عدا ذلك يُحذف نهائياً.
+            </p>
+
+            <label className="mt-4 block text-sm font-semibold text-slate-700">
+              اكتب «{WIPE_PHRASE}»
+              <input
+                value={phrase}
+                onChange={(event) => setPhrase(event.target.value)}
+                className={`${fieldClass} mt-1.5`}
+                autoComplete="off"
+              />
+            </label>
+
+            <label className="mt-3 block text-sm font-semibold text-slate-700">
+              كلمة مرورك
+              <input
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                className={`${fieldClass} mt-1.5`}
+                autoComplete="current-password"
+              />
+            </label>
+
+            {error ? <ErrorNote>{error}</ErrorNote> : null}
+
+            <div className="mt-5 flex gap-2">
+              <button type="button" onClick={run} disabled={!ready || busy} className={`${dangerBtn} flex-1 disabled:opacity-50`}>
+                {busy ? "جارٍ المحو..." : "امحُ نهائياً"}
+              </button>
+              <button type="button" onClick={close} disabled={busy} className={`${ghostBtn} border border-slate-200`}>
+                إلغاء
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </Card>
   );
 }
 

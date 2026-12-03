@@ -29,7 +29,7 @@ export const NAV_LINKS = [
   { to: "/teachers", label: "المدرسون", icon: UserRound, roles: ["CenterAdmin"] },
   { to: "/students", label: "الطلاب", icon: GraduationCap, roles: CENTER_ONLY },
   { to: "/memorization", label: "تسجيل الحفظ", short: "الحفظ", icon: BookOpen, roles: ["Teacher"] },
-  { to: "/attendance", label: "الحضور والغياب", short: "الحضور", icon: CalendarCheck, roles: [...CENTER_ONLY, "Student"] },
+  { to: "/attendance", label: "الحضور والغياب", short: "الحضور", icon: CalendarCheck, roles: CENTER_ONLY },
   { to: "/plans", label: "خطط الحفظ", short: "الخطط", icon: ClipboardList, roles: [...CENTER_ONLY, "Student"] },
   { to: "/student-record", label: "سجل الطالب", short: "السجل", icon: FileText, roles: [...CENTER_ONLY, "Student"] },
   { to: "/reports", label: "تصدير التقارير", short: "التقارير", icon: FileBarChart, roles: CENTER_ONLY },
@@ -39,7 +39,7 @@ export const NAV_LINKS = [
 
 // الروابط التي تظهر مباشرة في شريط الجوال لكل دور؛ الباقي داخل «المزيد».
 const MOBILE_PRIMARY = {
-  Student: ["/", "/student", "/plans", "/attendance"],
+  Student: ["/", "/student", "/plans", "/student-record"],
   Teacher: ["/", "/attendance", "/memorization", "/students"],
   CenterAdmin: ["/", "/groups", "/teachers", "/students"],
   Admin: ["/", "/centers", "/users", "/audit"],

@@ -150,7 +150,7 @@ function App() {
           <Route
             path="/attendance"
             element={
-              <RequireRole allowedRoles={["CenterAdmin", "Teacher", "Student"]}>
+              <RequireRole allowedRoles={["CenterAdmin", "Teacher"]}>
                 <AttendanceRegistration />
               </RequireRole>
             }

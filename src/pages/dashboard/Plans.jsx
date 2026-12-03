@@ -36,9 +36,11 @@ function planState({ plan, view }) {
   const missed = view?.rows.filter((row) => row.kind === "missed").length ?? 0;
   const next = view?.rows.find((row) => row.kind === "upcoming");
 
-  const closed = Boolean(t?.closedIncomplete);
+  // خطة منهاة لا تحتاج متابعة: المعلّم قرّر فيها، فبقاؤها في الأعلى يُغرق القسم
+  // بما لا يُفعل به شيء حتى يكفّ عن قراءته.
+  const closed = plan.isActive && Boolean(t?.closedIncomplete);
   // المتأخّر: جلسة فائتة هذا الشهر، أو جلسة اليوم تحمل مقدار ما تأخّر.
-  const late = !closed && (missed > 0 || Boolean(todayRow?.catchUp));
+  const late = plan.isActive && !closed && (missed > 0 || Boolean(todayRow?.catchUp));
   const key = closed ? "closed" : late ? "late" : t?.completed ? "done" : !plan.isActive ? "paused" : todayRow ? "today" : "upcoming";
 
   return { plan, totals: t, todayRow, next, missed, closed, late, key, needsFollowUp: closed || late };
@@ -67,7 +69,7 @@ function ProgressRing({ percent }) {
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-2xl font-extrabold leading-7 text-white">{safe}٪</span>
+        <span className="text-xl font-extrabold leading-6 text-white">{safe}٪</span>
         <span className="text-[10px] text-emerald-100">الإنجاز</span>
       </div>
     </div>
