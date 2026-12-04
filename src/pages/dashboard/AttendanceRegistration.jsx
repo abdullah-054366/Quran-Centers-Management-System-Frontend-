@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Check, CheckCheck, ChevronLeft, ChevronRight, ChevronDown, CircleAlert, CheckCircle2, List, Megaphone, PencilLine, Plus, Users } from "lucide-react";
 import { getAttendance, getAttendanceHalaqas, getStudentsByHalaqa, saveAttendance } from "../../api/attendance";
 import { getErrorMessage } from "../../api/axiosClient";
+import { getAppCalendar, useAppCalendar } from "../../lib/appCalendar";
 
 // تسجيل الحضور بنفس تصميم تطبيق الجوال: صفوف ملوّنة بحالتها، ووضع المناداة.
 const STATUSES = [
@@ -30,8 +31,11 @@ const NO_TONE = { row: "bg-white border-slate-100", dot: "bg-slate-300" };
 
 const riyadhToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date());
 const asList = (data) => (Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : []);
+// تقويم العرض حسب إعداد المركز/المنصّة؛ حقل اختيار التاريخ نفسه يبقى ميلادياً.
+const dateLocale = () =>
+  getAppCalendar() === "hijri" ? "ar-SA-u-ca-islamic-umalqura-nu-latn" : "ar-SA-u-ca-gregory-nu-latn";
 const formatShortDate = (date) =>
-  new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", timeZone: "UTC" })
+  new Intl.DateTimeFormat(dateLocale(), { day: "numeric", month: "long", timeZone: "UTC" })
     .format(new Date(`${date}T00:00:00Z`));
 const initials = (name) =>
   String(name || "")
@@ -221,6 +225,7 @@ function RollCall({ students, statusBy, index, onIndex, onStatus, onClose, halaq
 }
 
 export default function AttendanceRegistration() {
+  useAppCalendar();
   const today = riyadhToday();
   const [halaqas, setHalaqas] = useState([]);
   const [halaqaId, setHalaqaId] = useState("");

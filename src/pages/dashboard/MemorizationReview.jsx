@@ -9,6 +9,7 @@ import {
 } from "../../api/memorization";
 import { getAttendance } from "../../api/attendance";
 import { getErrorMessage } from "../../api/axiosClient";
+import { getAppCalendar, useAppCalendar } from "../../lib/appCalendar";
 import ayahLines from "../../data/ayahLines.json";
 import { createLineCalculator, linesToPages } from "../../lib/quranLines";
 
@@ -46,8 +47,12 @@ const fmt = (n) => new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).for
 const gradeFromNotes = (notes) => String(notes || "").match(/التقييم:\s*(.*?)(?:\s+—\s+|$)/)?.[1] || "";
 const noteWithoutGrade = (notes) => String(notes || "").replace(/التقييم:\s*.*?(?:\s+—\s+|$)/, "").trim();
 
+// تقويم العرض حسب إعداد المركز/المنصّة؛ حقل اختيار التاريخ نفسه يبقى ميلادياً.
 const formatDate = (date) =>
-  new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
+  new Intl.DateTimeFormat(
+    getAppCalendar() === "hijri" ? "ar-SA-u-ca-islamic-umalqura-nu-latn" : "ar-SA-u-ca-gregory-nu-latn",
+    { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" },
+  )
     .format(new Date(`${date}T00:00:00Z`));
 
 // مقدار القراءة الفعلي بالأسطر والصفحات (15 سطراً للصفحة) من بيانات المصحف.
@@ -258,6 +263,7 @@ function StudentDayRecords({ student, records, date, onClose }) {
 }
 
 export default function MemorizationReview() {
+  useAppCalendar();
   const today = riyadhToday();
   const [students, setStudents] = useState([]);
   const [loadingStudents, setLoadingStudents] = useState(true);

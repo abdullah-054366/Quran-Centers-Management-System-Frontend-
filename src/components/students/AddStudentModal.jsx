@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, Copy, UserPlus, X } from "lucide-react";
 import { createStudent } from "../../api/students";
-import { getHalaqas } from "../../api/halaqa";
+import { getGroups } from "../../api/groups";
 import { getErrorMessage } from "../../api/axiosClient";
 import { fieldClass, ghostBtn, primaryBtn } from "../AdminUi";
 
@@ -40,7 +40,7 @@ export default function AddStudentModal({ onClose, onCreated }) {
 
   useEffect(() => {
     let alive = true;
-    getHalaqas()
+    getGroups()
       .then((data) => {
         if (!alive) return;
         const list = asList(data).filter((item) => item.isActive !== false);

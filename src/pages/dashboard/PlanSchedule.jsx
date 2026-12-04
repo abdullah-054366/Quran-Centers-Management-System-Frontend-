@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useAppCalendar } from "../../lib/appCalendar";
 import { AlertTriangle, CalendarPlus, ChevronLeft, ChevronRight, CirclePause, CirclePlay, PencilLine, Printer } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { extendMemorizationPlan, getMemorizationPlan, updateMemorizationPlanStatus } from "../../api/plans";
@@ -41,6 +42,7 @@ function Stat({ label, value, tone = "text-slate-900" }) {
 }
 
 export default function PlanSchedule() {
+  useAppCalendar();
   const { planId } = useParams();
   const { user } = useAuth();
   const [plan, setPlan] = useState(null);

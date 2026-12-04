@@ -21,6 +21,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { setAppCalendar } from "../lib/appCalendar";
 import { getErrorMessage } from "../api/axiosClient";
 import { getCenters } from "../api/centers";
 import {
@@ -350,11 +351,11 @@ function CenterTab({ isAdmin }) {
         phone: s.phone ?? "",
         address: s.address ?? "",
         defaultDays: s.defaultDays.split(",").filter(Boolean).map(Number),
-        defaultStartTime: s.defaultStartTime,
-        defaultEndTime: s.defaultEndTime,
         lateAfterMinutes: s.lateAfterMinutes,
         excusedCountsAsAttended: s.excusedCountsAsAttended,
         leaderboardEnabled: s.leaderboardEnabled !== false,
+        // null من الخادم = يتبع تقويم المنصّة
+        calendar: s.calendar === "hijri" || s.calendar === "gregorian" ? s.calendar : "platform",
       });
     } catch (e) {
       setError(getErrorMessage(e));
@@ -398,15 +399,16 @@ function CenterTab({ isAdmin }) {
           phone: form.phone,
           address: form.address,
           defaultDays: form.defaultDays.join(","),
-          defaultStartTime: form.defaultStartTime,
-          defaultEndTime: form.defaultEndTime,
           lateAfterMinutes: Number(form.lateAfterMinutes),
           excusedCountsAsAttended: form.excusedCountsAsAttended,
           leaderboardEnabled: form.leaderboardEnabled,
+          calendar: form.calendar,
         },
         target,
       );
       setData(saved);
+      // مسؤول المركز يرى أثر اختياره فوراً؛ مدير المنصّة يعدّل مركزاً غير مركزه.
+      if (!isAdmin && saved) setAppCalendar(saved.calendar ?? saved.platformCalendar);
       setDone("تم حفظ إعدادات المركز.");
     } catch (e) {
       setError(getErrorMessage(e));
@@ -531,7 +533,7 @@ function CenterTab({ isAdmin }) {
               </div>
             </Card>
 
-            <Card title="أيام وأوقات الحلقات الافتراضية" hint="القيم الافتراضية لحلقات المركز.">
+            <Card title="أيام الحلقات" hint="الأيام الافتراضية لكل حلقة جديدة، ولكل حلقة بعدها أيامها الخاصة.">
               <div className="flex flex-wrap gap-2">
                 {DAY_NAMES.map((name, day) => {
                   const on = form.defaultDays.includes(day);
@@ -548,21 +550,32 @@ function CenterTab({ isAdmin }) {
                   );
                 })}
               </div>
-              <div className="mt-4 grid max-w-md gap-4 sm:grid-cols-2">
-                <Field label="من الساعة">
-                  <input type="time" dir="ltr" className={fieldClass} value={form.defaultStartTime} onChange={set("defaultStartTime")} required />
-                </Field>
-                <Field label="إلى الساعة">
-                  <input type="time" dir="ltr" className={fieldClass} value={form.defaultEndTime} onChange={set("defaultEndTime")} required />
-                </Field>
+            </Card>
+
+            <Card title="التقويم" hint="تقويم عرض التواريخ وحدود أشهر التقارير لحلقات هذا المركز.">
+              <div className="flex gap-1 rounded-xl bg-slate-50 p-1 sm:max-w-md">
+                {[
+                  { id: "platform", label: `تقويم المنصة (${data?.platformCalendar === "hijri" ? "هجري" : "ميلادي"})` },
+                  { id: "gregorian", label: "ميلادي" },
+                  { id: "hijri", label: "هجري (أم القرى)" },
+                ].map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setForm((cur) => ({ ...cur, calendar: item.id }))}
+                    aria-pressed={form.calendar === item.id}
+                    className={`flex-1 rounded-lg px-3 py-2 text-sm font-bold transition ${
+                      form.calendar === item.id ? "bg-white text-emerald-800 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
               </div>
             </Card>
 
             <Card title="قواعد الحضور">
               <div className="grid max-w-md gap-4">
-                <Field label="يُعدّ الطالب متأخراً بعد (دقيقة)">
-                  <input type="number" min={0} max={120} dir="ltr" className={fieldClass} value={form.lateAfterMinutes} onChange={set("lateAfterMinutes")} required />
-                </Field>
                 <label className="flex items-center gap-3 text-sm font-semibold text-slate-700">
                   <input
                     type="checkbox"
@@ -570,7 +583,7 @@ function CenterTab({ isAdmin }) {
                     checked={form.excusedCountsAsAttended}
                     onChange={(e) => setForm((cur) => ({ ...cur, excusedCountsAsAttended: e.target.checked }))}
                   />
-                  احتساب «مستأذن» ضمن الحضور
+                  احتساب «مستأذن» ضمن الحضور في قائمة المتميّزين
                 </label>
 
                 <label className="flex items-start gap-3 text-sm font-semibold text-slate-700">
@@ -780,6 +793,7 @@ function CalendarCard() {
     setCalendar(value);
     try {
       await updatePlatformSettings({ calendar: value });
+      setAppCalendar(value);
       setDone("حُفظ. يسري على كل المراكز.");
     } catch (e) {
       setCalendar(previous);

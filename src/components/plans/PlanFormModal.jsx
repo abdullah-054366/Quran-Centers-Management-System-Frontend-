@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useAppCalendar } from "../../lib/appCalendar";
 import { Check, Info, X } from "lucide-react";
 import { addMemorizationPlan, updateMemorizationPlan } from "../../api/plans";
 import { getErrorMessage } from "../../api/axiosClient";
@@ -89,6 +90,7 @@ const parseDayList = (days) =>
     .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6);
 
 export default function PlanFormModal({ plan, students = [], onClose, onSaved }) {
+  useAppCalendar();
   const isEdit = Boolean(plan);
   const today = riyadhToday();
   const existingStart = plan ? String(plan.startDate).slice(0, 10) : null;

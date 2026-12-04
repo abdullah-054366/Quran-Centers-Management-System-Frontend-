@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookOpen, CheckCircle2, Pencil, Plus, Search, Trash2, UserPlus, Users, X } from "lucide-react";
 import { getCenters } from "../api/centers";
+import { getCenterSettings } from "../api/settings";
 import {
   addGroup,
   assignStudents,
@@ -289,6 +290,21 @@ function GroupFormModal({ group, isAdmin, centerId, onClose, onSave, saving, err
   const [centers, setCenters] = useState([]);
   const [teachers, setTeachers] = useState([]);
   const [optionsLoading, setOptionsLoading] = useState(true);
+  const [daysTouched, setDaysTouched] = useState(false);
+
+  // الحلقة الجديدة تبدأ بأيام المركز الافتراضية (إعدادات المركز)، ما لم يغيّرها المستخدم.
+  useEffect(() => {
+    if (group || daysTouched) return;
+    if (isAdmin && !form.centerId) return;
+    let current = true;
+    getCenterSettings(isAdmin ? form.centerId : undefined)
+      .then((settings) => {
+        const days = parseDays(settings?.defaultDays);
+        if (current && days.length) setForm((cur) => ({ ...cur, days }));
+      })
+      .catch(() => {});
+    return () => { current = false; };
+  }, [group, isAdmin, form.centerId, daysTouched]);
   const [optionsError, setOptionsError] = useState("");
 
   useEffect(() => {
@@ -437,7 +453,13 @@ function GroupFormModal({ group, isAdmin, centerId, onClose, onSave, saving, err
 
           <div className="block text-sm font-semibold text-slate-700">
             أيام انعقاد الحلقة
-            <DaysPicker value={form.days} onChange={(days) => setForm((cur) => ({ ...cur, days }))} />
+            <DaysPicker
+              value={form.days}
+              onChange={(days) => {
+                setDaysTouched(true);
+                setForm((cur) => ({ ...cur, days }));
+              }}
+            />
             <p className="mt-1.5 text-xs font-normal text-slate-400">
               لا يُسجَّل حضور ولا غياب في غير هذه الأيام، إلا بتسجيل استثنائي بسبب مكتوب.
             </p>

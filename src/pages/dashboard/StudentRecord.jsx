@@ -106,14 +106,6 @@ export default function StudentRecord() {
   const fetchFrom = [monthStart, rangeFrom].filter(Boolean).sort()[0];
   const fetchTo = [monthEnd, rangeTo].filter(Boolean).sort().at(-1);
 
-  // أيام الدراسة إعداد ثابت للمركز: مرة واحدة لا مع كل تغيير شهر.
-  useEffect(() => {
-    let current = true;
-    getStudyDays()
-      .then((days) => current && setStudyDays(days))
-      .catch((e) => console.error("Error loading study days:", e));
-    return () => { current = false; };
-  }, []);
 
   // الحضور مقيَّد بنفس نطاق سجلات الحفظ. بلا from/to يعيد الخادم حضور المركز
   // كله منذ نشأته، وينمو بلا حدّ بينما المعروض شهر واحد.
@@ -165,6 +157,13 @@ export default function StudentRecord() {
   }, [attendance, records]);
 
   const selectedId = studentId ?? students[0]?.id ?? null;
+
+  // أيام الشهر المعروضة = أيام انعقاد حلقة الطالب المختار.
+  useEffect(() => {
+    let current = true;
+    getStudyDays(selectedId).then((days) => current && setStudyDays(days));
+    return () => { current = false; };
+  }, [selectedId]);
   const student = students.find((s) => s.id === selectedId);
   const matches = query.trim() ? students.filter((s) => s.name.includes(query.trim())).slice(0, 6) : [];
 

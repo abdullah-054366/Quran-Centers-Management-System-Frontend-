@@ -1,3 +1,4 @@
+import { appDateLocale } from "../../lib/appCalendar";
 import { getSurahMeta } from "quran-meta/hafs";
 import ayahLines from "../../data/ayahLines.json";
 import { createLineCalculator } from "../../lib/quranLines";
@@ -17,12 +18,13 @@ export function riyadhToday() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date());
 }
 
+// تواريخ الخطط بتقويم المركز/المنصّة.
 export const formatDay = (date) =>
-  new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", timeZone: "UTC" })
+  new Intl.DateTimeFormat(appDateLocale(), { day: "numeric", month: "long", timeZone: "UTC" })
     .format(new Date(`${String(date).slice(0, 10)}T00:00:00Z`));
 
 export const formatDate = (date) =>
-  new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+  new Intl.DateTimeFormat(appDateLocale(), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
     .format(new Date(`${String(date).slice(0, 10)}T00:00:00Z`));
 
 export function rangeText(from, to) {

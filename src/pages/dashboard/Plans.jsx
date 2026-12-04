@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAppCalendar } from "../../lib/appCalendar";
 import { useNavigate } from "react-router";
 import { ClipboardList, Plus, Search } from "lucide-react";
 import { getMemorizationPlans } from "../../api/plans";
@@ -180,6 +181,7 @@ function PlanRow({ item, onOpen }) {
 }
 
 export default function Plans() {
+  useAppCalendar();
   const navigate = useNavigate();
   const { user } = useAuth();
   const isStudent = user?.role === "Student";

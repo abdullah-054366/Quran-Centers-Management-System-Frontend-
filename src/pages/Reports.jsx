@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, FileSpreadsheet, Printer } from "lucide-react";
 import { getCenterReport, getHalaqaReport } from "../api/reports";
-import { getHalaqas } from "../api/halaqa";
+import { getGroups } from "../api/groups";
 import { getPlatformSettings } from "../api/settings";
 import { getErrorMessage } from "../api/axiosClient";
 import { useAuth } from "../context/AuthContext";
@@ -64,7 +64,7 @@ export default function ReportsPage() {
   }, []);
 
   useEffect(() => {
-    getHalaqas()
+    getGroups()
       .then((data) => {
         const list = asList(data).filter((item) => item.isActive !== false);
         setHalaqat(list);
